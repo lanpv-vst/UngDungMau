@@ -221,34 +221,64 @@ def load_config(path: Path) -> dict:
     return cfg
 
 
+def ensure_username(cfg: dict, path: Path) -> None:
+    """Hỏi tên đăng nhập lần đầu và nhớ lại (mật khẩu thì không bao giờ lưu)."""
+    u = (cfg.get('username') or '').strip()
+    if u and not u.startswith('ten_dang_nhap'):
+        return
+    u = input('Nhập tên đăng nhập DVC: ').strip()
+    if not u:
+        sys.exit('Chưa nhập tên đăng nhập.')
+    cfg['username'] = u
+    try:
+        path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding='utf-8')
+    except OSError:
+        pass
+
+
+def run(args) -> int:
+    cfg_path = Path(args.config)
+    cfg = load_config(cfg_path)
+    if not cfg.get('verify_ssl'):
+        import urllib3
+        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    ensure_username(cfg, cfg_path)
+
+    password = os.environ.get('DVC_PASSWORD') or getpass.getpass(
+        f"Nhập mật khẩu DVC của {cfg['username']} (gõ không hiện chữ, xong bấm Enter): ")
+    client = DvcClient(cfg['base_url'], cfg['verify_ssl'])
+    print('[*] Đang đăng nhập...')
+    client.login(cfg['username'], password)
+    print('[*] Đang lấy danh sách hồ sơ...')
+    rows = client.list_profiles()
+    pending = [r for r in rows if 'chờ tiếp nhận' in r['status'].lower()]
+    print(f'[✓] Tổng {len(rows)} hồ sơ, trong đó chờ tiếp nhận: {len(pending)}')
+    for r in pending[:20]:
+        print(f"    {r['profile_id']}  {r['status']}  {r['sent_at']}")
+    if args.dry_run:
+        return 0
+    print('[*] Đang đẩy lên Google Sheet...')
+    res = push_to_sheet(cfg, rows)
+    if not res.get('ok'):
+        raise RuntimeError('Lỗi từ Apps Script: ' + str(res.get('error')))
+    print(f"[✓] XONG. Đã ghi {res.get('total')} dòng ({res.get('pending')} chờ tiếp nhận).")
+    print('    Mở Google Sheet: ' + str(res.get('sheetUrl')))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--config', default=str(Path(__file__).with_name('config.json')))
     ap.add_argument('--dry-run', action='store_true', help='chỉ in danh sách, không đẩy lên Sheet')
     args = ap.parse_args()
-    cfg = load_config(Path(args.config))
-    if not cfg.get('verify_ssl'):
-        import urllib3
-        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
-    password = os.environ.get('DVC_PASSWORD') or getpass.getpass(f"Mật khẩu DVC của {cfg['username']}: ")
-    client = DvcClient(cfg['base_url'], cfg['verify_ssl'])
-    print('[*] Đăng nhập...')
-    client.login(cfg['username'], password)
-    print('[*] Lấy danh sách hồ sơ...')
-    rows = client.list_profiles()
-    pending = [r for r in rows if 'chờ tiếp nhận' in r['status'].lower()]
-    print(f'[✓] Tổng {len(rows)} hồ sơ, chờ tiếp nhận: {len(pending)}')
-    for r in pending[:20]:
-        print(f"    {r['profile_id']}  {r['status']}  {r['sent_at']}")
-    if args.dry_run:
-        return 0
-    print('[*] Đẩy lên Google Sheet...')
-    res = push_to_sheet(cfg, rows)
-    if not res.get('ok'):
-        sys.exit('Lỗi từ Apps Script: ' + str(res.get('error')))
-    print(f"[✓] Đã ghi {res.get('total')} dòng ({res.get('pending')} chờ tiếp nhận). Sheet: {res.get('sheetUrl')}")
-    return 0
+    try:
+        return run(args)
+    except requests.exceptions.ConnectionError as e:
+        print('\n[LỖI] Không kết nối được. Nếu là cổng DVC: kiểm tra máy đang trong mạng/VPN vào được DVC.')
+        print('Chi tiết: ' + str(e)[:300])
+    except Exception as e:  # noqa: BLE001
+        print('\n[LỖI] ' + str(e)[:500])
+    return 1
 
 
 if __name__ == '__main__':
