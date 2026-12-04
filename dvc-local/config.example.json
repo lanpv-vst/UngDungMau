@@ -1,0 +1,7 @@
+{
+  "username": "ten_dang_nhap_dvc",
+  "base_url": "https://dvc.vst.gov.vn",
+  "verify_ssl": false,
+  "webapp_url": "DAN_LINK_WEB_APP_/exec_VAO_DAY",
+  "token": "DAN_TOKEN_BI_MAT_VAO_DAY"
+}

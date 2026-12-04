@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Chạy TRÊN MÁY có vào được cổng DVC: đăng nhập, lấy danh sách hồ sơ ở màn
+Giao nhận hồ sơ / Tiếp nhận (GNHSTiepNhanHoSo) rồi gửi lên Google Sheet qua web app Apps Script.
+
+Dùng:
+    python dvc_to_sheet.py                # hỏi mật khẩu, lấy danh sách, đẩy lên Sheet
+    python dvc_to_sheet.py --dry-run      # chỉ in danh sách, không đẩy
+Cấu hình: config.json (xem config.example.json). Mật khẩu KHÔNG lưu trong file;
+nhập khi chạy hoặc đặt biến môi trường DVC_PASSWORD.
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import html as html_lib
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urljoin
+
+import requests
+
+UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36')
+ACTION = '<m xmlns="http://oracle.com/richClient/comm"><k v="type"><s>action</s></k></m>'
+VALUE_CHANGE = ('<m xmlns="http://oracle.com/richClient/comm"><k v="autoSubmit"><b>1</b></k>'
+                '<k v="suppressMessageShow"><s>true</s></k><k v="type"><s>valueChange</s></k></m>')
+
+
+# ---------------------------------------------------------------- parse HTML
+def _attrs(tag: str) -> dict:
+    tag = re.sub(r'^<\w+', '', tag)
+    tag = re.sub(r'/?>$', '', tag)
+    out = {}
+    for m in re.finditer(r'''([\w:.-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?''', tag):
+        val = next((g for g in m.group(2, 3, 4) if g is not None), '')
+        out[m.group(1).lower()] = val
+    return out
+
+
+def scan_page(page: str) -> dict:
+    out = {'forms': [], 'inputs': [], 'selects': {}, 'viewstate': ''}
+    skip = {'submit', 'button', 'image', 'file'}
+    for t in re.findall(r'<form\b[^>]*>', page, re.I):
+        out['forms'].append(_attrs(t))
+    for t in re.findall(r'<input\b[^>]*>', page, re.I):
+        a = _attrs(t)
+        name = a.get('name')
+        if not name:
+            continue
+        if name == 'javax.faces.ViewState':
+            out['viewstate'] = html_lib.unescape(a.get('value', ''))
+            continue
+        if name == 'org.apache.myfaces.trinidad.faces.FORM':
+            continue
+        typ = (a.get('type') or 'text').lower()
+        if typ in skip:
+            continue
+        if typ in ('checkbox', 'radio') and 'checked' not in a:
+            continue
+        out['inputs'].append((name, html_lib.unescape(a.get('value', ''))))
+    for sm in re.finditer(r'<select\b([^>]*)>([\s\S]*?)</select>', page, re.I):
+        sa = _attrs('<select ' + sm.group(1) + '>')
+        name = sa.get('name')
+        if not name:
+            continue
+        opts = []
+        for om in re.finditer(r'<option\b([^>]*)>([\s\S]*?)</option>', sm.group(2), re.I):
+            oa = _attrs('<option ' + om.group(1) + '>')
+            text = html_lib.unescape(re.sub(r'<[^>]+>', '', om.group(2))).strip()
+            opts.append({'value': html_lib.unescape(oa['value']) if 'value' in oa else text,
+                         'text': text, 'selected': 'selected' in oa})
+        out['selects'][name] = opts
+        sel = next((o for o in opts if o['selected']), opts[0] if opts else None)
+        if sel:
+            out['inputs'].append((name, sel['value']))
+    return out
+
+
+def parse_profiles(raw: str) -> list[dict]:
+    rows = []
+    for tr in re.finditer(r'<tr\b([^>]*)>([\s\S]*?)</tr>', raw or '', re.I):
+        body = tr.group(2)
+        pm = re.search(r'H\d{2}_\d{7}_\d{10}', body)
+        em = re.search(r'''\bid=["']([^"']*:pc1:t7:(\d+):j_id__ctru578pc2)["']''', body, re.I)
+        if not pm or not em:
+            continue
+        idx = int(em.group(2))
+        st = re.search(r'''\bid=["'][^"']*:pc1:t7:%d:cb51["'][^>]*(?:title|alt)=["']([^"']+)''' % idx,
+                       raw, re.I)
+        dt = re.search(r'\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2}', html_lib.unescape(body))
+        rows.append({'index': idx, 'profile_id': pm.group(0),
+                     'status': html_lib.unescape(st.group(1)).strip() if st else '',
+                     'sent_at': dt.group(0) if dt else ''})
+    return sorted(rows, key=lambda r: r['index'])
+
+
+# ---------------------------------------------------------------- phiên DVC
+class DvcClient:
+    def __init__(self, base: str, verify_ssl: bool, log=print):
+        self.base = base.rstrip('/')
+        self.verify = verify_ssl
+        self.log = log
+        self.s = requests.Session()
+        self.s.headers.update({'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'})
+        self.ctrl = ''
+        self.home_ref = ''
+
+    def _get(self, url, **kw):
+        r = self.s.get(url, timeout=90, verify=self.verify, **kw)
+        r.raise_for_status()
+        return r
+
+    def login(self, username: str, password: str) -> None:
+        r = self._get(self.base + '/backend/faces/login')
+        m = re.search(r'location\.replace\("([^"]+)"\)', r.text)
+        if m:
+            r = self._get(urljoin(self.base, m.group(1)))
+        c = re.search(r'_adf\.ctrl-state=([\w-]+)', r.url)
+        if not c:
+            raise RuntimeError('Không đọc được ctrl-state trang login')
+        login_ctrl = c.group(1)
+        scan = scan_page(r.text)
+        if not scan['viewstate']:
+            raise RuntimeError('Không đọc được ViewState trang login')
+        data = {
+            'r1:0:pt1:sf1:it1': username,
+            'r1:0:pt1:sf1:it2': password,
+            'org.apache.myfaces.trinidad.faces.FORM': 'f1',
+            'javax.faces.ViewState': scan['viewstate'],
+            'event': 'r1:0:pt1:sf1:cbLogin',
+            'event.r1:0:pt1:sf1:cbLogin': ACTION,
+            'oracle.adf.view.rich.PROCESS': 'r1',
+        }
+        res = self.s.post(f'{self.base}/backend/faces/Home?_adf.ctrl-state={login_ctrl}',
+                          data=data, timeout=90, verify=self.verify,
+                          headers={'Referer': r.url, 'Adf-Ads-Page-Id': '1'})
+        res.raise_for_status()
+        if 'faces/login' in res.url.lower() or 'sf1:it1' in res.text.lower():
+            raise RuntimeError('Đăng nhập thất bại (sai tài khoản/mật khẩu?)')
+        m = re.search(r'location\.replace\("([^"]+)"\)', res.text)
+        if m:
+            res = self._get(urljoin(self.base, m.group(1)))
+        self.home_ref = res.url
+        c2 = re.search(r'_adf\.ctrl-state=([\w-]+)', res.url)
+        self.ctrl = c2.group(1) if c2 else login_ctrl
+
+    def _fetch_intake(self):
+        base = f'{self.base}/backend/faces/GNHSTiepNhanHoSo?_adf.ctrl-state={self.ctrl}'
+        hdr = {'Referer': self.home_ref}
+        r = self._get(base, headers=hdr)
+        for _ in range(5):
+            if 'faces/login' in r.url.lower():
+                raise RuntimeError('Phiên hết hạn / bị đưa về trang đăng nhập')
+            sc = scan_page(r.text)
+            if sc['viewstate'] and sc['forms']:
+                return r, sc
+            lp = (re.search(r'"_afrLoop"\s*,\s*"(\d+)"', r.text)
+                  or re.search(r'_afrLoop=(\d+)', r.text))
+            if not lp:
+                time.sleep(0.4)
+            r = self._get(base + (f'&_afrLoop={lp.group(1)}' if lp else ''), headers=hdr)
+        raise RuntimeError('Không đọc được form ADF màn tiếp nhận')
+
+    def list_profiles(self) -> list[dict]:
+        r, scan = self._fetch_intake()
+        sel_name = next((n for n in scan['selects'] if n.endswith(':soc5')), None)
+        if not sel_name:
+            raise RuntimeError('Không tìm thấy lựa chọn số dòng hiển thị (soc5)')
+        opts = scan['selects'][sel_name]
+        opt = next((o for o in opts if o['value'] == '1000' or '1000' in o['text']), opts[-1])
+        prefix = sel_name[:-len(':soc5')]
+        form = scan['forms'][0]
+        post_url = urljoin(r.url, html_lib.unescape(form.get('action', '')))
+        pairs = [(k, v) for k, v in scan['inputs'] if k != sel_name]
+        pairs += [
+            (sel_name, opt['value']),
+            ('org.apache.myfaces.trinidad.faces.FORM', form.get('id') or 'f1'),
+            ('javax.faces.ViewState', scan['viewstate']),
+            ('oracle.adf.view.rich.RENDER', ACTION),
+            ('oracle.adf.view.rich.DELTAS', '{%s:pc1:t7={viewportSize=26}}' % prefix),
+            ('event', sel_name),
+            ('event.' + sel_name, VALUE_CHANGE),
+            ('oracle.adf.view.rich.PROCESS', sel_name),
+        ]
+        p = self.s.post(post_url, data=pairs, timeout=90, verify=self.verify, headers={
+            'Referer': r.url, 'Accept': '*/*', 'Adf-Ads-Page-Id': '2',
+            'Adf-Rich-Message': 'true', 'Origin': self.base})
+        p.raise_for_status()
+        for _ in range(4):
+            r2, _sc = self._fetch_intake()
+            rows = parse_profiles(r2.text)
+            if rows or re.search(r'''['"]rows['"]\s*:\s*1000''', r2.text):
+                return rows
+            time.sleep(0.4)
+        raise RuntimeError('Không tải được danh sách hồ sơ')
+
+
+# ---------------------------------------------------------------- đẩy lên Sheet
+def push_to_sheet(cfg: dict, rows: list[dict]) -> dict:
+    r = requests.post(cfg['webapp_url'], timeout=120, allow_redirects=True,
+                      headers={'Content-Type': 'application/json'},
+                      data=json.dumps({'token': cfg['token'], 'rows': rows}))
+    r.raise_for_status()
+    try:
+        return r.json()
+    except ValueError:
+        raise RuntimeError('Apps Script không trả JSON (kiểm tra quyền truy cập của web app): '
+                           + r.text[:200])
+
+
+def load_config(path: Path) -> dict:
+    if not path.exists():
+        sys.exit(f'Chưa có {path}. Sao chép config.example.json thành config.json và điền thông tin.')
+    cfg = json.loads(path.read_text(encoding='utf-8'))
+    cfg.setdefault('base_url', 'https://dvc.vst.gov.vn')
+    cfg.setdefault('verify_ssl', False)   # bản gốc cũng tắt kiểm tra SSL
+    return cfg
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--config', default=str(Path(__file__).with_name('config.json')))
+    ap.add_argument('--dry-run', action='store_true', help='chỉ in danh sách, không đẩy lên Sheet')
+    args = ap.parse_args()
+    cfg = load_config(Path(args.config))
+    if not cfg.get('verify_ssl'):
+        import urllib3
+        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+    password = os.environ.get('DVC_PASSWORD') or getpass.getpass(f"Mật khẩu DVC của {cfg['username']}: ")
+    client = DvcClient(cfg['base_url'], cfg['verify_ssl'])
+    print('[*] Đăng nhập...')
+    client.login(cfg['username'], password)
+    print('[*] Lấy danh sách hồ sơ...')
+    rows = client.list_profiles()
+    pending = [r for r in rows if 'chờ tiếp nhận' in r['status'].lower()]
+    print(f'[✓] Tổng {len(rows)} hồ sơ, chờ tiếp nhận: {len(pending)}')
+    for r in pending[:20]:
+        print(f"    {r['profile_id']}  {r['status']}  {r['sent_at']}")
+    if args.dry_run:
+        return 0
+    print('[*] Đẩy lên Google Sheet...')
+    res = push_to_sheet(cfg, rows)
+    if not res.get('ok'):
+        sys.exit('Lỗi từ Apps Script: ' + str(res.get('error')))
+    print(f"[✓] Đã ghi {res.get('total')} dòng ({res.get('pending')} chờ tiếp nhận). Sheet: {res.get('sheetUrl')}")
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
