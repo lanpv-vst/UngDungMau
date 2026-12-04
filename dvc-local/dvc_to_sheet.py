@@ -26,6 +26,7 @@ import requests
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36')
 ACTION = '<m xmlns="http://oracle.com/richClient/comm"><k v="type"><s>action</s></k></m>'
+EMPTY_RE = re.compile(r'Kh(?:&ocirc;|ô)ng c(?:&oacute;|ó) d(?:&#7919;|ữ) li(?:&#7879;|ệ)u', re.I)
 VALUE_CHANGE = ('<m xmlns="http://oracle.com/richClient/comm"><k v="autoSubmit"><b>1</b></k>'
                 '<k v="suppressMessageShow"><s>true</s></k><k v="type"><s>valueChange</s></k></m>')
 
@@ -46,6 +47,10 @@ def scan_page(page: str) -> dict:
     skip = {'submit', 'button', 'image', 'file'}
     for t in re.findall(r'<form\b[^>]*>', page, re.I):
         out['forms'].append(_attrs(t))
+    if not out['forms']:
+        ca = re.search(r'<content\b[^>]*\baction="([^"]*)"', page)
+        if ca:   # phản hồi XML một phần của ADF: action nằm ở thẻ <content>
+            out['forms'].append({'action': ca.group(1), 'id': 'f1'})
     for t in re.findall(r'<input\b[^>]*>', page, re.I):
         a = _attrs(t)
         name = a.get('name')
@@ -105,9 +110,10 @@ class DvcClient:
         self.verify = verify_ssl
         self.log = log
         self.s = requests.Session()
-        # Chỉ UA + ngôn ngữ. KHÔNG đặt Adf-Rich-Message cho mọi request, nếu không ADF trả XML một phần
-        # thay vì trang đầy đủ (chỉ gửi header đó trong các POST sự kiện).
-        self.s.headers.update({'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'})
+        # Giống bản gốc (edvc_requests): ADF trả dữ liệu dạng XML một phần, ta đọc trực tiếp từ đó.
+        self.s.headers.update({'User-Agent': UA, 'Accept': '*/*', 'Accept-Language': 'vi-VN,vi;q=0.9',
+                               'Adf-Rich-Message': 'true', 'Adf-Ads-Page-Id': '2',
+                               'Origin': self.base})
         self.ctrl = ''
         self.home_ref = ''
 
@@ -162,8 +168,11 @@ class DvcClient:
         for _ in range(8):
             m = re.search(r"""location\.replace\(["']([^"']+)""", r.text)
             x = re.search(r'<redirect>([\s\S]*?)</redirect>', r.text)
+            mr = re.search(r'''<meta[^>]+http-equiv=["']refresh["'][^>]+content=["'][^"']*url=([^"']+)''', r.text, re.I)
             if m:
                 nxt = urljoin(r.url, html_lib.unescape(m.group(1)))
+            elif mr:
+                nxt = urljoin(r.url, html_lib.unescape(mr.group(1).strip()))
             elif x:
                 nxt = urljoin(r.url, html_lib.unescape(x.group(1).strip()))
             else:
@@ -220,9 +229,9 @@ class DvcClient:
         last = r
         for _ in range(5):
             last = r
-            if 'faces/login' in r.url.lower():
+            if 'faces/login' in r.url.lower() or 'sf1:it1' in r.text.lower():
                 f = self._dump(r, 'debug_intake.html')
-                raise RuntimeError('Phiên hết hạn / bị đưa về trang đăng nhập. Đã lưu trang vào ' + f)
+                raise RuntimeError('Phiên bị mất / bị đưa về trang đăng nhập. Đã lưu trang vào ' + f)
             sc = scan_page(r.text)
             if sc['viewstate'] and sc['forms']:
                 return r, sc
@@ -266,6 +275,8 @@ class DvcClient:
         for _ in range(4):
             r2, _sc = self._fetch_intake()
             rows = parse_profiles(r2.text)
+            if not rows and EMPTY_RE.search(r2.text):
+                return []
             if rows or re.search(r'''['"]rows['"]\s*:\s*1000''', r2.text):
                 return rows
             time.sleep(0.4)
