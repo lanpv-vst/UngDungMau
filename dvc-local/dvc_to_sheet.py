@@ -275,6 +275,7 @@ class DvcClient:
         for _ in range(4):
             r2, _sc = self._fetch_intake()
             rows = parse_profiles(r2.text)
+            self.last_list_page = r2
             if not rows and EMPTY_RE.search(r2.text):
                 return []
             if rows or re.search(r'''['"]rows['"]\s*:\s*1000''', r2.text):
@@ -335,6 +336,11 @@ def run(args) -> int:
     client.login(cfg['username'], password)
     print('[*] Đang lấy danh sách hồ sơ...')
     rows = client.list_profiles()
+    if not rows:
+        lp = getattr(client, 'last_list_page', None)
+        if lp is not None:
+            f = client._dump(lp, 'debug_list.html')
+            print(f'[!] Danh sách rỗng. Nếu trên web DVC có hồ sơ, hãy gửi file {f} cho người hỗ trợ.')
     pending = [r for r in rows if 'chờ tiếp nhận' in r['status'].lower()]
     print(f'[✓] Tổng {len(rows)} hồ sơ, trong đó chờ tiếp nhận: {len(pending)}')
     for r in pending[:20]:
