@@ -105,9 +105,9 @@ class DvcClient:
         self.verify = verify_ssl
         self.log = log
         self.s = requests.Session()
-        self.s.headers.update({'User-Agent': UA, 'Accept': '*/*', 'Accept-Language': 'vi-VN,vi;q=0.9',
-                               'Adf-Rich-Message': 'true', 'Adf-Ads-Page-Id': '2',
-                               'Origin': self.base})
+        # Chỉ UA + ngôn ngữ. KHÔNG đặt Adf-Rich-Message cho mọi request, nếu không ADF trả XML một phần
+        # thay vì trang đầy đủ (chỉ gửi header đó trong các POST sự kiện).
+        self.s.headers.update({'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'})
         self.ctrl = ''
         self.home_ref = ''
 
