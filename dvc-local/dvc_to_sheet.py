@@ -116,9 +116,34 @@ class DvcClient:
         r.raise_for_status()
         return r
 
+    @staticmethod
+    def _loopback_url(r):
+        """Mô phỏng script 'loopback' của Oracle ADF (trình duyệt tự chạy JS, ta phải tự tính URL)."""
+        text = r.text
+        m = re.search(r"""_addParam\(\s*query\s*,\s*["']_afrLoop["']\s*,\s*["'](\d+)["']""", text)
+        if not m:
+            return None
+        em = re.search(r'var\s+extraParams\s*=\s*\{([^}]*)\}', text)
+        extra = dict(re.findall(r"""['"]([^'"]+)['"]\s*:\s*['"]([^'"]*)['"]""", em.group(1))) if em else {}
+        base, _, query = r.url.partition('?')
+        internal = {'_afrLoop', '_afrWindowMode', '_afrWindowId', '_afrRedirect'}
+        pairs = []
+        for part in query.split('#')[0].split('&'):
+            if not part:
+                continue
+            k, _, v = part.partition('=')
+            if k in internal:
+                continue
+            if k in extra:
+                v = extra.pop(k)
+            pairs.append((k, v))
+        pairs += [('_afrLoop', m.group(1)), ('_afrWindowMode', '0'), ('_afrWindowId', 'null')]
+        pairs += list(extra.items())
+        return base + '?' + '&'.join(f'{k}={v}' for k, v in pairs)
+
     def _follow_redirects(self, r):
-        """ADF chuyển trang bằng location.replace(...) hoặc <redirect>...</redirect>, có thể vài lần."""
-        for _ in range(6):
+        """ADF chuyển trang bằng location.replace(...), <redirect>...</redirect> hoặc script loopback."""
+        for _ in range(8):
             m = re.search(r"""location\.replace\(["']([^"']+)""", r.text)
             x = re.search(r'<redirect>([\s\S]*?)</redirect>', r.text)
             if m:
@@ -126,7 +151,9 @@ class DvcClient:
             elif x:
                 nxt = urljoin(r.url, html_lib.unescape(x.group(1).strip()))
             else:
-                break
+                nxt = self._loopback_url(r)
+                if not nxt:
+                    break
             r = self._get(nxt, headers={'Referer': r.url})
         return r
 
