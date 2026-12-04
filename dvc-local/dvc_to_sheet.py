@@ -105,7 +105,9 @@ class DvcClient:
         self.verify = verify_ssl
         self.log = log
         self.s = requests.Session()
-        self.s.headers.update({'User-Agent': UA, 'Accept-Language': 'vi-VN,vi;q=0.9'})
+        self.s.headers.update({'User-Agent': UA, 'Accept': '*/*', 'Accept-Language': 'vi-VN,vi;q=0.9',
+                               'Adf-Rich-Message': 'true', 'Adf-Ads-Page-Id': '2',
+                               'Origin': self.base})
         self.ctrl = ''
         self.home_ref = ''
 
@@ -114,18 +116,42 @@ class DvcClient:
         r.raise_for_status()
         return r
 
+    def _follow_redirects(self, r):
+        """ADF chuyển trang bằng location.replace(...) hoặc <redirect>...</redirect>, có thể vài lần."""
+        for _ in range(6):
+            m = re.search(r"""location\.replace\(["']([^"']+)""", r.text)
+            x = re.search(r'<redirect>([\s\S]*?)</redirect>', r.text)
+            if m:
+                nxt = urljoin(r.url, html_lib.unescape(m.group(1)))
+            elif x:
+                nxt = urljoin(r.url, html_lib.unescape(x.group(1).strip()))
+            else:
+                break
+            r = self._get(nxt, headers={'Referer': r.url})
+        return r
+
+    def _dump(self, r, name='debug_login.html'):
+        try:
+            Path(__file__).with_name(name).write_text(
+                f'<!-- URL: {r.url} | HTTP {r.status_code} -->\n' + r.text, encoding='utf-8')
+            return name
+        except OSError:
+            return ''
+
     def login(self, username: str, password: str) -> None:
+        self.s.cookies.clear()
         r = self._get(self.base + '/backend/faces/login')
-        m = re.search(r'location\.replace\("([^"]+)"\)', r.text)
-        if m:
-            r = self._get(urljoin(self.base, m.group(1)))
-        c = re.search(r'_adf\.ctrl-state=([\w-]+)', r.url)
+        r = self._follow_redirects(r)
+        c = re.search(r'_adf\.ctrl-state=([\w-]+)', r.url) or re.search(r'_adf\.ctrl-state=([\w-]+)', r.text)
         if not c:
-            raise RuntimeError('Không đọc được ctrl-state trang login')
+            f = self._dump(r)
+            raise RuntimeError(f'Không đọc được ctrl-state trang login (url={r.url[:120]}, '
+                               f'mã {r.status_code}, dài {len(r.text)}). Đã lưu trang vào {f} - gửi file này cho người hỗ trợ.')
         login_ctrl = c.group(1)
         scan = scan_page(r.text)
         if not scan['viewstate']:
-            raise RuntimeError('Không đọc được ViewState trang login')
+            f = self._dump(r)
+            raise RuntimeError(f'Không đọc được ViewState trang login (url={r.url[:120]}). Đã lưu trang vào {f}.')
         data = {
             'r1:0:pt1:sf1:it1': username,
             'r1:0:pt1:sf1:it2': password,
@@ -141,9 +167,7 @@ class DvcClient:
         res.raise_for_status()
         if 'faces/login' in res.url.lower() or 'sf1:it1' in res.text.lower():
             raise RuntimeError('Đăng nhập thất bại (sai tài khoản/mật khẩu?)')
-        m = re.search(r'location\.replace\("([^"]+)"\)', res.text)
-        if m:
-            res = self._get(urljoin(self.base, m.group(1)))
+        res = self._follow_redirects(res)
         self.home_ref = res.url
         c2 = re.search(r'_adf\.ctrl-state=([\w-]+)', res.url)
         self.ctrl = c2.group(1) if c2 else login_ctrl
