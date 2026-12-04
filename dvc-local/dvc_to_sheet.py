@@ -175,19 +175,28 @@ class DvcClient:
     def _fetch_intake(self):
         base = f'{self.base}/backend/faces/GNHSTiepNhanHoSo?_adf.ctrl-state={self.ctrl}'
         hdr = {'Referer': self.home_ref}
-        r = self._get(base, headers=hdr)
+        r = self._follow_redirects(self._get(base, headers=hdr))
+        last = r
         for _ in range(5):
+            last = r
             if 'faces/login' in r.url.lower():
-                raise RuntimeError('Phiên hết hạn / bị đưa về trang đăng nhập')
+                f = self._dump(r, 'debug_intake.html')
+                raise RuntimeError('Phiên hết hạn / bị đưa về trang đăng nhập. Đã lưu trang vào ' + f)
             sc = scan_page(r.text)
             if sc['viewstate'] and sc['forms']:
                 return r, sc
             lp = (re.search(r'"_afrLoop"\s*,\s*"(\d+)"', r.text)
                   or re.search(r'_afrLoop=(\d+)', r.text))
             if not lp:
-                time.sleep(0.4)
-            r = self._get(base + (f'&_afrLoop={lp.group(1)}' if lp else ''), headers=hdr)
-        raise RuntimeError('Không đọc được form ADF màn tiếp nhận')
+                time.sleep(0.6)
+            r = self._follow_redirects(self._get(base + (f'&_afrLoop={lp.group(1)}' if lp else ''), headers=hdr))
+        sc = scan_page(last.text)
+        f = self._dump(last, 'debug_intake.html')
+        raise RuntimeError(
+            f'Không đọc được form ADF màn tiếp nhận (url={last.url[:150]}, mã {last.status_code}, '
+            f'dài {len(last.text)}, form={len(sc["forms"])}, viewstate={"có" if sc["viewstate"] else "không"}, '
+            f'soc5={"có" if "soc5" in last.text else "không"}). '
+            f'Đã lưu trang vào {f} - gửi file này cho người hỗ trợ.')
 
     def list_profiles(self) -> list[dict]:
         r, scan = self._fetch_intake()
