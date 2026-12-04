@@ -111,10 +111,26 @@ class DvcClient:
         self.ctrl = ''
         self.home_ref = ''
 
+    def _send(self, method: str, url: str, **kw):
+        """GET/POST có tự thử lại khi máy chủ ngắt kết nối giữa chừng (lỗi 10054...)."""
+        kw.setdefault('timeout', 90)
+        kw.setdefault('verify', self.verify)
+        last = None
+        for attempt in range(4):
+            try:
+                r = self.s.request(method, url, **kw)
+                r.raise_for_status()
+                return r
+            except (requests.exceptions.ConnectionError, requests.exceptions.ChunkedEncodingError,
+                    requests.exceptions.Timeout) as e:
+                last = e
+                wait = 2 * (attempt + 1)
+                print(f'    (bị ngắt kết nối ở {method} {url.split("?")[0][-45:]}, thử lại sau {wait}s...)')
+                time.sleep(wait)
+        raise RuntimeError(f'Mất kết nối tới DVC khi {method} {url.split("?")[0]}: {str(last)[:200]}')
+
     def _get(self, url, **kw):
-        r = self.s.get(url, timeout=90, verify=self.verify, **kw)
-        r.raise_for_status()
-        return r
+        return self._send('GET', url, **kw)
 
     @staticmethod
     def _loopback_url(r):
@@ -188,10 +204,8 @@ class DvcClient:
             'event.r1:0:pt1:sf1:cbLogin': ACTION,
             'oracle.adf.view.rich.PROCESS': 'r1',
         }
-        res = self.s.post(f'{self.base}/backend/faces/Home?_adf.ctrl-state={login_ctrl}',
-                          data=data, timeout=90, verify=self.verify,
-                          headers={'Referer': r.url, 'Adf-Ads-Page-Id': '1'})
-        res.raise_for_status()
+        res = self._send('POST', f'{self.base}/backend/faces/Home?_adf.ctrl-state={login_ctrl}',
+                         data=data, headers={'Referer': r.url, 'Adf-Ads-Page-Id': '1'})
         if 'faces/login' in res.url.lower() or 'sf1:it1' in res.text.lower():
             raise RuntimeError('Đăng nhập thất bại (sai tài khoản/mật khẩu?)')
         res = self._follow_redirects(res)
@@ -246,10 +260,9 @@ class DvcClient:
             ('event.' + sel_name, VALUE_CHANGE),
             ('oracle.adf.view.rich.PROCESS', sel_name),
         ]
-        p = self.s.post(post_url, data=pairs, timeout=90, verify=self.verify, headers={
+        self._send('POST', post_url, data=pairs, headers={
             'Referer': r.url, 'Accept': '*/*', 'Adf-Ads-Page-Id': '2',
             'Adf-Rich-Message': 'true', 'Origin': self.base})
-        p.raise_for_status()
         for _ in range(4):
             r2, _sc = self._fetch_intake()
             rows = parse_profiles(r2.text)
