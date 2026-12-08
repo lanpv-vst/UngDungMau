@@ -95,7 +95,7 @@ def parse_profiles(raw: str) -> list[dict]:
     rows = []
     for tr in re.finditer(r'<tr\b([^>]*)>([\s\S]*?)</tr>', raw or '', re.I):
         body = tr.group(2)
-        pm = re.search(r'H\d{2}_\d{7}_\d{10}', body)
+        pm = re.search(r'H\d{2}_\d{7}_\w+', body)   # phần cuối dài hơn 10 ký tự, lấy đủ
         em = re.search(r'''\bid=["']([^"']*:pc1:t7:(\d+):j_id__ctru578pc2)["']''', body, re.I)
         if not pm or not em:
             continue
