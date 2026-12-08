@@ -361,7 +361,11 @@ def run(args) -> int:
     res = push_to_sheet(cfg, rows)
     if not res.get('ok'):
         raise RuntimeError('Lỗi từ Apps Script: ' + str(res.get('error')))
-    print(f"[✓] XONG. Đã ghi {res.get('total')} dòng ({res.get('pending')} chờ tiếp nhận).")
+    pend = {}
+    for r in pending:
+        pend[r['status']] = pend.get(r['status'], 0) + 1
+    pend_txt = ', '.join(f'{n} {k}' for k, n in pend.items()) or '0 hồ sơ chờ tiếp nhận'
+    print(f"[✓] XONG. Đã ghi {res.get('total')} dòng ({pend_txt}).")
     print('    Mở Google Sheet: ' + str(res.get('sheetUrl')))
     return 0
 
