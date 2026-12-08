@@ -26,6 +26,12 @@ import requests
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36')
 ACTION = '<m xmlns="http://oracle.com/richClient/comm"><k v="type"><s>action</s></k></m>'
+def is_pending(status: str) -> bool:
+    """'Chờ cán bộ kế toán tiếp nhận hồ sơ' => chờ; 'Cán bộ kế toán đã tiếp nhận hồ sơ' => không."""
+    t = (status or '').lower()
+    return 'chờ' in t and 'tiếp nhận' in t
+
+
 EMPTY_RE = re.compile(r'Kh(?:&ocirc;|ô)ng c(?:&oacute;|ó) d(?:&#7919;|ữ) li(?:&#7879;|ệ)u', re.I)
 VALUE_CHANGE = ('<m xmlns="http://oracle.com/richClient/comm"><k v="autoSubmit"><b>1</b></k>'
                 '<k v="suppressMessageShow"><s>true</s></k><k v="type"><s>valueChange</s></k></m>')
@@ -341,8 +347,12 @@ def run(args) -> int:
         if lp is not None:
             f = client._dump(lp, 'debug_list.html')
             print(f'[!] Danh sách rỗng. Nếu trên web DVC có hồ sơ, hãy gửi file {f} cho người hỗ trợ.')
-    pending = [r for r in rows if 'chờ tiếp nhận' in r['status'].lower()]
-    print(f'[✓] Tổng {len(rows)} hồ sơ, trong đó chờ tiếp nhận: {len(pending)}')
+    pending = [r for r in rows if is_pending(r['status'])]
+    by_status = {}
+    for r in rows:
+        by_status[r['status'] or '(không rõ)'] = by_status.get(r['status'] or '(không rõ)', 0) + 1
+    detail = ', '.join(f'{k}: {v}' for k, v in by_status.items())
+    print(f'[✓] Tổng {len(rows)} hồ sơ' + (f', trong đó {detail}' if detail else ''))
     for r in pending[:20]:
         print(f"    {r['profile_id']}  {r['status']}  {r['sent_at']}")
     if args.dry_run:

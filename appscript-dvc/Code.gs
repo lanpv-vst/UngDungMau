@@ -41,7 +41,8 @@ function doPost(e) {
 }
 
 function isPending_(status) {
-  return String(status).normalize('NFC').toLowerCase().indexOf('chờ tiếp nhận') >= 0;
+  var t = String(status).normalize('NFC').toLowerCase();
+  return t.indexOf('chờ') >= 0 && t.indexOf('tiếp nhận') >= 0;
 }
 
 function writeSheet_(ss, name, rows, now) {
