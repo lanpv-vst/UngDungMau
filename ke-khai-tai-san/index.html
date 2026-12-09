@@ -443,6 +443,14 @@ addEventListener('keydown',e=>{if(e.altKey&&(e.key==='p'||e.key==='P')){e.preven
 setPv(localStorage.getItem(KEY+'_hidePv')==='1');
 $('#tabP').onclick=()=>{renderDoc();document.body.classList.add('show-pv');$('#tabP').classList.add('on');$('#tabF').classList.remove('on');scrollTo(0,0)};
 
+/* ---------- Hạn chế xem mã nguồn (chỉ mang tính ngăn cản thông thường) ---------- */
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,select')){e.preventDefault();toast('🔒 Đã khóa chuột phải')}});
+document.addEventListener('keydown',e=>{
+  const k=(e.key||'').toLowerCase(),c=e.ctrlKey||e.metaKey;
+  if(k==='f12'||(c&&e.shiftKey&&['i','j','c'].includes(k))||(c&&e.altKey&&['i','j','c','u'].includes(k))||(c&&['u','s'].includes(k))){e.preventDefault();e.stopPropagation();toast('🔒 Chức năng này đã bị khóa')}
+},true);
+document.addEventListener('dragstart',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
+
 renderForm();renderDoc();
 })();
 </script>
