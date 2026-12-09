@@ -439,7 +439,12 @@ function changed(){save();updCalc();updCount();updPage();clearTimeout(tmr);tmr=s
 
 $('#form').addEventListener('input',e=>{
   const el=e.target,p=el.dataset.p;if(!p)return;
-  if(el.hasAttribute('data-money')){const dg=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');el.value=fmt(dg);set(d,p,dg)}
+  if(el.hasAttribute('data-money')){
+    const pos=el.selectionStart==null?el.value.length:el.selectionStart,before=el.value.slice(0,pos).replace(/\D/g,'').length;
+    const raw=el.value.replace(/\D/g,''),dg=raw.replace(/^0+(?=\d)/,''),cut=raw.length-dg.length;
+    el.value=fmt(dg);set(d,p,dg);
+    let n=Math.max(0,before-cut),i=0;while(i<el.value.length&&n>0){if(/\d/.test(el.value[i]))n--;i++}
+    try{el.setSelectionRange(i,i)}catch(e){}}
   else set(d,p,el.value);
   changed();
 });
