@@ -23,6 +23,10 @@ body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:
 .bar label.btn{background:linear-gradient(135deg,#ab47bc,#6a1b9a)}
 #bClear{background:#ffffff26;border:1px solid #ffffff88}
 .tabs{display:none}
+#bPv{background:linear-gradient(135deg,#26c6da,#00838f)}
+body.hide-pv #bPv{background:linear-gradient(135deg,#90a4ae,#546e7a)}
+body.hide-pv main{grid-template-columns:minmax(0,980px);justify-content:center}
+body.hide-pv #pv{display:none}
 .tabs button{background:#ffffff33!important}
 main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.15fr);gap:14px;padding:14px;height:calc(100vh - 52px)}
 #form,#pv{overflow:auto;padding-bottom:40px}
@@ -72,6 +76,9 @@ input[data-money]{text-align:right;font-weight:600;color:#1b5e20}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:8px 14px;border-radius:6px;opacity:0;transition:.3s;pointer-events:none}
 #toast.on{opacity:1}
 @media(max-width:900px){
+  #bPv{display:none}
+  body.hide-pv main{grid-template-columns:1fr}
+  body.hide-pv.show-pv #pv{display:block}
   main{grid-template-columns:1fr;height:auto}
   #pv{padding:6px}
   table.d-hd td{white-space:normal!important}
@@ -115,6 +122,7 @@ table.d-hd td{font-size:12pt;white-space:nowrap}
 <div class="bar">
   <h1><span class="logo">★</span>Kê khai tài sản, thu nhập <small>Mẫu NĐ 164</small></h1>
   <div class="tabs"><button id="tabF" class="on">Nhập liệu</button><button id="tabP">Xem bản in</button></div>
+  <button id="bPv" title="Ẩn/hiện bản xem trước (phím tắt Alt+P)"></button>
   <button id="bPrint">🖨️ In / Lưu PDF</button>
   <button id="bWord">📄 Tải Word</button>
   <button id="bSave">💾 Xuất dữ liệu</button>
@@ -428,6 +436,11 @@ $('#fImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileR
   r.onload=()=>{try{d=JSON.parse(r.result);save();renderForm();renderDoc();toast('Đã nhập dữ liệu — nhớ sửa lại ngày kê khai')}catch(err){alert('File không hợp lệ')}};r.readAsText(f);e.target.value=''};
 $('#bClear').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã nhập? (Nên "Xuất dữ liệu" để lưu trước)')){d=defaults();save();renderForm();renderDoc()}};
 $('#tabF').onclick=()=>{document.body.classList.remove('show-pv');$('#tabF').classList.add('on');$('#tabP').classList.remove('on')};
+function setPv(hide){document.body.classList.toggle('hide-pv',hide);$('#bPv').textContent=hide?'👁️ Hiện xem trước':'🙈 Ẩn xem trước';
+  try{localStorage.setItem(KEY+'_hidePv',hide?'1':'')}catch(e){}if(!hide){renderDoc()}}
+$('#bPv').onclick=()=>setPv(!document.body.classList.contains('hide-pv'));
+addEventListener('keydown',e=>{if(e.altKey&&(e.key==='p'||e.key==='P')){e.preventDefault();$('#bPv').click()}});
+setPv(localStorage.getItem(KEY+'_hidePv')==='1');
 $('#tabP').onclick=()=>{renderDoc();document.body.classList.add('show-pv');$('#tabP').classList.add('on');$('#tabF').classList.remove('on');scrollTo(0,0)};
 
 renderForm();renderDoc();
