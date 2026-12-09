@@ -75,6 +75,36 @@ input[data-money]{text-align:right;font-weight:600;color:#1b5e20}
 .page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:20mm 20mm 20mm 30mm;box-shadow:0 6px 24px rgba(0,0,0,.2);border-radius:2px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:8px 14px;border-radius:6px;opacity:0;transition:.3s;pointer-events:none}
 #toast.on{opacity:1}
+.f label .hp,.hp{margin-left:4px!important;background:var(--c)!important;color:#fff!important;border:0!important;border-radius:50%!important;padding:0!important;font-size:11px!important;width:17px;height:17px;line-height:17px;font-weight:800;cursor:pointer;flex:none}
+.hpx{margin-left:4px;width:17px;height:17px;border-radius:50%;border:0;background:var(--c);color:#fff;font-size:11px;font-weight:800;cursor:pointer;padding:0;line-height:17px;vertical-align:1px;flex:none}
+.f label>span:first-child{display:flex;align-items:center;flex-wrap:wrap}
+.fh{display:none;font-size:12px;line-height:1.45;color:#3b4656;background:#f3f7ff;border:1px solid #cfdcf5;border-left:3px solid var(--c);border-radius:6px;padding:6px 9px;margin-top:3px;max-height:170px;overflow:auto}
+.fh b{color:var(--c)}
+.f{position:relative}
+.f:focus-within>.fh{display:block;position:absolute;left:0;right:0;top:100%;z-index:40;pointer-events:none;max-height:none;box-shadow:0 8px 20px rgba(30,50,90,.22);background:#f7faff}
+.fh.show{display:block!important;position:static!important;pointer-events:auto!important;box-shadow:none!important;max-height:none}
+input.kxd{color:#8d5a00!important;font-style:italic;background:#fff8e1!important;text-align:left!important}
+.hint{line-height:1.5}
+.hint ul{margin:4px 0 0;padding-left:18px}
+#bCheck{background:linear-gradient(135deg,#ef5350,#c62828)}
+#bGuide{background:linear-gradient(135deg,#ffca28,#f57f17);color:#3e2723!important}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:760px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden}
+.mhd{padding:12px 16px;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.mhd button{margin-left:auto;background:#ffffff33;border:0;color:#fff;font-size:18px;width:32px;height:32px;border-radius:50%;cursor:pointer}
+.mbd{padding:12px 16px 18px;max-height:72vh;overflow:auto}
+.iss{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;margin-bottom:6px;cursor:pointer;border:1px solid transparent}
+.iss:hover{border-color:#cfd7e1}
+.iss.err{background:#fdecea}.iss.warn{background:#fff6e0}.iss.info{background:#e8f1fd}
+.iss .sx{font-size:11px;font-weight:700;color:#5b6677;white-space:nowrap}
+.sumbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sumbar span{padding:4px 10px;border-radius:20px;font-weight:700;font-size:12px}
+.gd input{width:100%;margin-bottom:10px}
+.gd h3{margin:14px 0 6px;color:#2b59c3;font-size:15px}
+.gd .nt{padding:7px 10px;border-left:3px solid #2b59c3;background:#f5f8ff;border-radius:6px;margin-bottom:6px;font-size:13px;line-height:1.5}
+.gd .nt b{color:#c62828}
+.gd ol,.gd ul{padding-left:20px;margin:4px 0}.gd li{margin-bottom:4px}
 #qrBox{position:fixed;right:16px;bottom:16px;z-index:60;background:#fff;border-radius:14px;padding:8px 8px 6px;text-align:center;
  box-shadow:0 6px 22px rgba(0,104,255,.35);border:2px solid #0068ff;transition:transform .25s,width .25s;width:132px;animation:qrPulse 3s ease-in-out infinite}
 #qrBox img{width:112px;height:112px;display:block;margin:0 auto;cursor:zoom-in;transition:width .25s,height .25s}
@@ -117,6 +147,7 @@ input[data-money]{text-align:right;font-weight:600;color:#1b5e20}
   .page{box-shadow:none;width:auto;min-height:0;padding:0;margin:0}
   .dots{color:#000!important}
   @page{size:A4;margin:20mm 20mm 20mm 30mm}
+  .modal{display:none!important}
 }
 </style>
 <style id="docCss">
@@ -138,6 +169,8 @@ table.d-hd td{font-size:12pt;white-space:nowrap}
 <div class="bar">
   <h1><span class="logo">★</span>Kê khai tài sản, thu nhập <small>Mẫu NĐ 164</small></h1>
   <div class="tabs"><button id="tabF" class="on">Nhập liệu</button><button id="tabP">Xem bản in</button></div>
+  <button id="bGuide" title="Tra cứu hướng dẫn ghi mẫu">📖 Hướng dẫn</button>
+  <button id="bCheck" title="Rà soát lỗi thường gặp trước khi in">✅ Kiểm tra</button>
   <button id="bPv" title="Ẩn/hiện bản xem trước (phím tắt Alt+P)"></button>
   <button id="bPrint">🖨️ In / Lưu PDF</button>
   <button id="bWord">📄 Tải Word</button>
@@ -150,6 +183,10 @@ table.d-hd td{font-size:12pt;white-space:nowrap}
   <section id="pv"><div class="pvh"><span>👁️ BẢN XEM TRƯỚC — cập nhật tự động</span></div><div class="page"><div id="doc" class="doc"></div></div></section>
 </main>
 <div id="toast"></div>
+<style id="pgStyle"></style>
+<div id="dls" hidden></div>
+<div class="modal" id="mCheck"><div class="mbox"><div class="mhd" style="background:linear-gradient(90deg,#c62828,#ef6c00)">✅ Kết quả kiểm tra bản kê khai<button data-close>×</button></div><div class="mbd" id="checkBody"></div></div></div>
+<div class="modal" id="mGuide"><div class="mbox"><div class="mhd" style="background:linear-gradient(90deg,#2b59c3,#00897b)">📖 Hướng dẫn ghi bản kê khai<button data-close>×</button></div><div class="mbd gd" id="guideBody"></div></div></div>
 <div id="qrBox" title="Quét mã để nhắn Zalo"><button class="qx" title="Thu gọn">–</button><img alt="Mã QR Zalo" src="data:image/png;base64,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"><div class="ql">📱 Quét Zalo nhé!</div></div>
 <div id="ticker"><span class="tk">👉 Nếu anh chị đang quản lý kho, bán hàng, công nợ… bằng Excel và thấy mình "làm thuê cho file Excel", nhắn zalo em, em đổi tiền lẻ cho hehe. <b>#quanlykho #appbanhang #googlesheet #chuyendoiso #hoadondientu</b></span></div>
 
@@ -170,9 +207,11 @@ const OIS=[W('nguon','+ Nguồn hình thành'),W('tinhTrang','+ Tình trạng qu
 
 const SCHEMA=[
 {t:'Thông tin bản kê khai',open:1,n:[
+  F('meta.quocHieu','Dòng bên phải đầu trang','select',{opts:['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM','ĐẢNG CỘNG SẢN VIỆT NAM'],full:1}),
   W('meta.capTren','Cơ quan cấp trên'),W('meta.donVi','Cơ quan, đơn vị (dòng in đậm)'),
   F('meta.loai','Loại kê khai','select',{opts:['LẦN ĐẦU','HẰNG NĂM','BỔ SUNG','PHỤC VỤ CÔNG TÁC CÁN BỘ']}),
-  F('meta.ngay','Ngày kê khai','date'),F('meta.noiKy','Địa danh nơi ký (VD: Thái Nguyên)')]},
+  F('meta.ngay','Ngày kê khai','date'),F('meta.noiKy','Địa danh nơi ký (VD: Thái Nguyên)'),
+  F('meta.kyTrang','Khi in: dòng ký ở chân mỗi trang','select',{opts:['Có','Không']})]},
 {t:'I.1. Người kê khai',open:1,n:[
   W('p.hoTen','Họ và tên'),F('p.ngaySinh','Ngày, tháng, năm sinh','date'),F('p.sdt','Số điện thoại','tel'),
   W('p.queQuan','Quê quán'),W('p.thuongTru','Nơi thường trú'),W('p.noiO','Nơi ở hiện nay','text',{copy:'p.thuongTru',cpl:'= thường trú'}),
@@ -188,18 +227,18 @@ const SCHEMA=[
     W('thuongTru','Nơi thường trú','text',{copy:'p.thuongTru'}),W('noiO','Nơi ở hiện nay','text',{copy:'p.noiO'}),
     F('cccd','Số ĐDCN/Số thẻ căn cước'),F('ngayCap','Ngày cấp','date'),W('noiCap','Nơi cấp')])]},
 {t:'II.1. Quyền sử dụng đất',n:[
-  L('datO','1.1. Đất ở','Thửa',[W('diaChi','Địa chỉ'),F('dienTich','Diện tích (m²)'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sử dụng'),...OI]),
-  L('datKhac','1.2. Các loại đất khác','Thửa',[F('loai','Loại đất'),F('dienTich','Diện tích (m²)'),W('diaChi','Địa chỉ'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sử dụng'),...OI])]},
+  L('datO','1.1. Đất ở','Thửa',[W('diaChi','Địa chỉ'),F('dienTich','Diện tích (m²)'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),W('gcn','Giấy chứng nhận quyền sử dụng'),...OI]),
+  L('datKhac','1.2. Các loại đất khác','Thửa',[F('loai','Loại đất'),F('dienTich','Diện tích (m²)'),W('diaChi','Địa chỉ'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),W('gcn','Giấy chứng nhận quyền sử dụng'),...OI])]},
 {t:'II.2. Nhà ở, công trình xây dựng',n:[
-  L('nha','2.1. Nhà ở','Nhà',[W('diaChi','Địa chỉ'),F('loai','Loại nhà'),F('dienTich','Diện tích sử dụng (m²)'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sở hữu'),...OIS]),
-  L('ct','2.2. Công trình xây dựng khác','Công trình',[F('ten','Tên công trình'),F('dienTich','Diện tích (m²)'),W('diaChi','Địa chỉ'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sở hữu'),...OIS])]},
+  L('nha','2.1. Nhà ở','Nhà',[W('diaChi','Địa chỉ'),F('loai','Loại nhà'),F('dienTich','Diện tích sử dụng (m²)'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),W('gcn','Giấy chứng nhận quyền sở hữu'),...OIS]),
+  L('ct','2.2. Công trình xây dựng khác','Công trình',[F('ten','Tên công trình'),F('dienTich','Diện tích (m²)'),W('diaChi','Địa chỉ'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),W('gcn','Giấy chứng nhận quyền sở hữu'),...OIS])]},
 {t:'II.3. Tài sản khác gắn liền với đất',n:[
-  L('cay','3.1. Cây lâu năm','Loại cây',[F('loai','Loại cây'),F('soLuong','Số lượng'),F('giaTri','Giá trị (đồng)','money'),...OIS]),
-  L('rung','3.2. Rừng sản xuất','Rừng',[F('loai','Loại rừng'),F('dienTich','Diện tích'),F('giaTri','Giá trị (đồng)','money'),...OIS]),
-  L('vkt','3.3. Vật kiến trúc khác gắn liền với đất','Vật kiến trúc',[F('ten','Tên gọi'),F('soLuong','Số lượng'),F('donVi','Đơn vị'),F('giaTri','Giá trị (đồng)','money')]),
+  L('cay','3.1. Cây lâu năm','Loại cây',[F('loai','Loại cây'),F('soLuong','Số lượng'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),...OIS]),
+  L('rung','3.2. Rừng sản xuất','Rừng',[F('loai','Loại rừng'),F('dienTich','Diện tích'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),...OIS]),
+  L('vkt','3.3. Vật kiến trúc khác gắn liền với đất','Vật kiến trúc',[F('ten','Tên gọi'),F('soLuong','Số lượng'),F('donVi','Đơn vị'),F('giaTri','Giá trị (đồng)','money',{kxd:1})]),
   H('Thông tin khác mục 3.3 (nếu có)'),W('vktTT.nguon','+ Nguồn hình thành'),W('vktTT.tinhTrang','+ Tình trạng quản lý, sử dụng, sở hữu'),W('vktTT.ghiChu','+ Ghi chú')]},
 {t:'II.4. Vàng, kim cương, bạch kim, kim loại quý, đá quý',n:[
-  L('kl','Tài sản','Tài sản',[W('ten','Tên tài sản'),F('soLuong','Số lượng, đơn vị tính'),F('giaTri','Tổng giá trị (đồng)','money'),...OIS])]},
+  L('kl','Tài sản','Tài sản',[W('ten','Tên tài sản'),F('soLuong','Số lượng, đơn vị tính'),F('giaTri','Tổng giá trị (đồng)','money',{kxd:1}),...OIS])]},
 {t:'II.5. Tiền (tiền Việt Nam, ngoại tệ)',n:[
   F('tien.mat','5.1. Tiền mặt (đồng)','money'),F('tien.matTT','Tình trạng quản lý, sử dụng'),
   F('tien.choVay','5.2. Tiền cho vay (đồng)','money'),F('tien.choVayMC','Tài liệu minh chứng (nếu có)'),
@@ -215,7 +254,7 @@ const SCHEMA=[
   L('vg','6.3. Vốn góp','Vốn góp',[F('hinhThuc','Hình thức, loại vốn góp'),F('giaTri','Giá trị (đồng)','money'),W('mc','Tài liệu minh chứng (nếu có)')]),
   L('gtcg','6.4. Các loại giấy tờ có giá khác','Giấy tờ',[F('ten','Tên giấy tờ có giá'),F('giaTri','Giá trị (đồng)','money'),W('mc','Tài liệu minh chứng (nếu có)')])]},
 {t:'II.7. Tài sản khác',n:[
-  L('dk','7.1. Tài sản phải đăng ký (ô tô, mô tô, xe gắn máy, tàu, thuyền...)','Tài sản',[F('ten','Tên tài sản'),F('soDK','Số đăng ký'),F('giaTri','Giá trị (đồng)','money'),F('khac','Thông tin khác (nếu có)')]),
+  L('dk','7.1. Tài sản phải đăng ký (ô tô, mô tô, xe gắn máy, tàu, thuyền...)','Tài sản',[F('ten','Tên tài sản'),F('soDK','Số đăng ký'),F('giaTri','Giá trị (đồng)','money',{kxd:1}),F('khac','Thông tin khác (nếu có)')]),
   L('tsk','7.2. Tài sản khác (tài sản số, biển số xe, sim, đồ mỹ nghệ, cây cảnh, cổ vật...)','Tài sản',[F('loai','Loại tài sản'),F('slgt','Số lượng, giá trị'),F('khac','Thông tin khác (nếu có)'),F('mc','Tài liệu minh chứng (nếu có)')])]},
 {t:'II.8–9. Tài sản, tài khoản ở nước ngoài',n:[
   W('nuocNgoai','8. Tài sản ở nước ngoài (để trống = Không có)','textarea'),
@@ -240,7 +279,7 @@ const SCHEMA=[
 
 /* ---------- Dữ liệu ---------- */
 const today=new Date().toISOString().slice(0,10);
-const defaults=()=>({meta:{capTren:'KHO BẠC NHÀ NƯỚC',donVi:'KHO BẠC NHÀ NƯỚC KHU VỰC XVIII',loai:'HẰNG NĂM',ngay:today}});
+const defaults=()=>({meta:{capTren:'KHO BẠC NHÀ NƯỚC',donVi:'KHO BẠC NHÀ NƯỚC KHU VỰC XVIII',loai:'HẰNG NĂM',ngay:today,quocHieu:'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',kyTrang:'Có'}});
 let d;try{d=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){d=defaults()}
 const openSt=SCHEMA.map(s=>!!s.open);
 
@@ -250,7 +289,96 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>(n===''||n==null)?'':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-const num=x=>+(x||0);
+const num=x=>+(String(x==null?'':x).replace(/\D/g,''))||0;
+/* ---------- Hướng dẫn theo mẫu (chú thích [1]–[42]) ---------- */
+const NOTES={
+'1':'Ghi rõ phương thức kê khai theo Điều 36 Luật Phòng, chống tham nhũng: <b>lần đầu, hằng năm, bổ sung, phục vụ công tác cán bộ</b>. Nếu kê khai <b>lần đầu</b> thì không phải kê khai: Tổng thu nhập giữa hai lần kê khai (mục II.10) và Mục III.',
+'1b':'Ghi đầy đủ theo mẫu; nếu không có tài sản, thu nhập thì ghi <b>“không có”</b>, không được bỏ trống; không tự ý cắt bỏ, thay đổi thứ tự các mục, trường thông tin; chịu trách nhiệm về toàn bộ nội dung đã kê khai.',
+'1c':'Kê khai bản giấy: <b>ký ở từng trang</b>; ký và ghi rõ họ tên ở trang cuối; lập <b>02 bản</b> (01 bản giao Cơ quan kiểm soát tài sản, thu nhập; 01 bản phục vụ quản lý và công khai).',
+'1d':'Kê khai điện tử (phần mềm CSDL quốc gia về kiểm soát tài sản, thu nhập): điền đầy đủ các trường, trích xuất phụ lục, kiểm tra, chỉnh sửa đến khi hoàn thiện rồi ký điện tử và nộp.',
+'*':'(*) Người kê khai thuộc cơ quan của Đảng ghi <b>“ĐẢNG CỘNG SẢN VIỆT NAM”</b> thay cho quốc hiệu, tiêu ngữ.',
+'2':'Ghi <b>ngày chốt thông tin, dữ liệu</b> về tài sản, thu nhập (là ngày cơ quan kiểm soát lấy làm căn cứ để yêu cầu cung cấp thông tin về tài sản, thu nhập của người kê khai).',
+'3':'Ghi số thẻ căn cước, số căn cước công dân hoặc số định danh cá nhân; ghi rõ <b>ngày cấp và nơi cấp</b>.',
+'4':'Nếu vợ/chồng làm việc thường xuyên trong cơ quan, tổ chức, doanh nghiệp thì ghi rõ tên cơ quan/tổ chức/doanh nghiệp đó; nếu <b>kinh doanh tự do, nghỉ hưu hoặc nội trợ</b>… thì ghi rõ.',
+'5':'Tài sản phải kê khai là tài sản tại thời điểm kê khai thuộc quyền sở hữu, sử dụng của người kê khai, vợ/chồng và con chưa thành niên mà <b>tổng giá trị mỗi loại tài sản từ 150 triệu đồng trở lên</b>.',
+'6':'Quyền sử dụng đất là quyền sử dụng <b>trên thực tế</b>, gồm cả đất đã được cấp hoặc <b>chưa được cấp</b> Giấy chứng nhận.',
+'7':'Đất ở là đất dùng để ở theo pháp luật đất đai. Thửa đất dùng cho nhiều mục đích mà <b>trong đó có đất ở</b> thì kê khai vào mục “Đất ở”.',
+'8':'Ghi cụ thể theo <b>đơn vị hành chính sau sáp nhập (01/7/2025)</b>. Nếu trên Giấy chứng nhận vẫn còn địa chỉ cũ thì <b>ghi cả địa chỉ cũ</b>.',
+'9':'Ghi diện tích đất (m²) theo Giấy chứng nhận, hoặc diện tích thực tế nếu chưa có Giấy chứng nhận.',
+'10':'Ghi giá trị <b>tại thời điểm mua, chuyển nhượng hoặc xác lập quyền</b>: mua/nhận chuyển nhượng → số tiền thực trả + thuế, phí; tự xây dựng, chế tạo, tôn tạo → tổng chi phí + phí, lệ phí; được cho, tặng, thừa kế → giá thị trường tại thời điểm nhận + thuế, phí. Không xác định được → ghi <b>“không xác định được giá trị”</b> và ghi rõ lý do (bấm nút “Không XĐ được”, ghi lý do ở Ghi chú).',
+'11':'Ghi <b>số Giấy chứng nhận</b> và <b>tên người được cấp</b> (hoặc người đại diện nếu là GCN chung); nếu chưa có thì ghi <b>“chưa được cấp Giấy chứng nhận”</b>.',
+'12a':'Nguồn hình thành: tự mua, nhận chuyển nhượng; được cho, tặng, thừa kế; tự tạo lập… <b>từ tiền tự có; từ tiền vay/khoản nợ</b> của tổ chức, cá nhân; từ tiền cho, tặng… Tài sản hình thành trong tương lai thì ghi rõ thời điểm xác lập, tổng số tiền đã chi.',
+'12b':'Tình trạng thực tế: đang kinh doanh, liên danh, liên kết, đang sử dụng, đang bỏ không, cầm cố, thế chấp… hoặc <b>nhờ người khác đứng tên, đứng tên hộ</b>, được ủy quyền… và ghi rõ <b>họ tên, số định danh/căn cước</b> của người đó.',
+'12c':'Các nội dung khác cần thiết để làm rõ nội dung đã kê khai (nếu có).',
+'13':'Kê khai các loại đất có mục đích sử dụng <b>không phải đất ở</b> theo Luật Đất đai (đất nông nghiệp, trồng cây, nuôi trồng thủy sản, thương mại dịch vụ…).',
+'14':'Ghi <b>“căn hộ”</b> nếu là căn hộ chung cư, nhà tập thể; <b>“nhà ở riêng lẻ”</b> hoặc <b>“biệt thự”</b> nếu xây trên thửa đất riêng.',
+'15':'Ghi <b>tổng diện tích sàn (m²)</b> của tất cả các tầng, kể cả tầng hầm, nửa hầm, tầng kỹ thuật, áp mái, tum; theo GCN/diện tích thực tế hoặc hợp đồng mua.',
+'16':'Công trình xây dựng khác là công trình <b>không phải nhà ở</b>.',
+'17':'Cây lâu năm: trồng một lần, thu hoạch nhiều năm (cây công nghiệp, cây ăn quả, cây lấy gỗ, cây cảnh, bóng mát…). Cây <b>thuộc rừng sản xuất thì không ghi</b> vào mục này.',
+'18':'Rừng sản xuất là <b>rừng trồng</b>.',
+'19':'Mua bằng ngoại tệ thì quy đổi ra VNĐ theo tỷ giá liên ngân hàng tại thời điểm sở hữu; ghi số lượng, đơn vị (chỉ, lượng, gam, kg…). Tài sản hợp thành từ nhiều thứ nhỏ nhưng <b>tổng trên 150 triệu vẫn phải kê khai</b>, không tách riêng (VD: nhẫn vàng đính kim cương, đá quý giá 160 triệu → kê khai cả món).',
+'20':'Ghi tổng số tiền (VNĐ, ngoại tệ). Ngoại tệ thì ghi số lượng và giá trị quy đổi ra VNĐ theo tỷ giá liên ngân hàng tại thời điểm sở hữu/cho vay/trả trước/gửi.',
+'21':'Ghi rõ số tiền thuộc <b>sở hữu thực tế</b> của người kê khai, vợ/chồng, con chưa thành niên; những khoản đi mượn, vay, nợ, <b>giữ hộ, quản lý hộ</b>, ủy quyền, phải trả… (nếu có).',
+'22':'Ghi thông tin giấy tờ liên quan: giấy chứng nhận, giấy đăng ký, hợp đồng mua bán, đặt cọc, vay mượn, di chúc, giấy cho tặng, ủy quyền, hóa đơn, chứng từ…',
+'23':'Tiền gửi gồm: tiền trong <b>tài khoản thanh toán</b>, tiền gửi <b>tiết kiệm</b> (không kỳ hạn, có kỳ hạn)…',
+'24':'Ghi từng loại: cổ phiếu, trái phiếu, <b>chứng chỉ quỹ</b>, chứng quyền, chứng quyền có bảo đảm, quyền mua cổ phần, chứng chỉ lưu ký…',
+'25':'Ghi <b>giá mua tại thời điểm sở hữu</b> hoặc giá trị bình quân tại thời điểm sở hữu.',
+'26':'Ghi rõ từng hình thức vốn góp: tiền, giấy tờ có giá; tài sản hữu hình (quyền sử dụng đất, nhà, máy móc…); tài sản vô hình (quyền tác giả, sở hữu công nghiệp, bí quyết kỹ thuật…).',
+'27':'Ghi số tiền hoặc giá trị do thỏa thuận <b>tại thời điểm góp vốn</b>.',
+'28':'Ghi tên từng loại: hối phiếu, séc, kỳ phiếu, tín phiếu, <b>hợp đồng bảo hiểm</b>…',
+'29':'Ghi giá trị tại thời điểm sở hữu, xác lập hoặc định giá… <b>từ 150 triệu đồng trở lên</b>.',
+'30':'Ghi rõ loại tài sản khác từ 150 triệu trở lên. Tài sản hợp thành từ nhiều món nhỏ nhưng tổng trên 150 triệu vẫn kê khai cả bộ (VD: bộ bàn ghế gỗ 160 triệu → kê khai cả bộ, không tách bàn, ghế).',
+'31':'Kê khai <b>tất cả</b> tài sản nằm ngoài lãnh thổ Việt Nam, tương tự mục 1 đến 7 Phần II và nêu rõ <b>tài sản đang ở nước nào</b>.',
+'32':'Kê khai tài khoản ngân hàng ở nước ngoài và các tài khoản khác có thể giao dịch tiền, tài sản, tài sản số (công ty chứng khoán nước ngoài, sàn vàng nước ngoài, <b>ví điện tử ở nước ngoài</b>…).',
+'33':'Ghi thu nhập từ lương, tiền công, phụ cấp, trợ cấp; từ đầu tư, kinh doanh… hoặc bằng hiện vật. Từ lần thứ hai: tính <b>từ ngày kế tiếp sau ngày kê khai lần trước đến ngày kê khai</b>. Khoản không tách riêng được thì ghi vào <b>thu nhập chung</b>. Ngoại tệ, hiện vật quy đổi ra VNĐ (lương, thưởng, thù lao, cho, tặng, biếu, thừa kế, bán tài sản, đầu tư…).',
+'34':'Thu nhập từ đầu tư vốn, chuyển nhượng bất động sản, chứng khoán, được cho, tặng, thừa kế, cho thuê tài sản, bất động sản…',
+'35':'Biến động là tài sản, thu nhập <b>tăng hoặc giảm so với lần kê khai trước</b>. Giải trình nguồn gốc áp dụng từ lần kê khai thứ hai trở đi.',
+'36':'Kê khai <b>từng</b> tài sản, thu nhập tăng so với lần liền trước và thông tin chi tiết.',
+'37':'Ghi <b>giá trị</b> và <b>giải trình nguồn gốc</b> tài sản, thu nhập tăng thêm.',
+'38':'Kê khai <b>từng</b> tài sản, thu nhập giảm so với lần liền trước và thông tin chi tiết.',
+'39':'Ghi <b>nguyên nhân giảm</b> (bán, tặng, tiêu dùng, trả nợ…).',
+'40':'Ghi nội dung thay đổi, bổ sung, điều chỉnh, đính chính… so với Bản kê khai trước, nêu rõ nguyên nhân, kèm tài liệu (nếu có). VD: thay đổi vị trí công tác, tình trạng hôn nhân, tài sản nay dưới 150 triệu, do kết luận xác minh…',
+'41':'Ngày hoàn thành kê khai và nộp cho cơ quan quản lý.',
+'42':'Người tiếp nhận phải <b>kiểm tra tính đầy đủ</b> các nội dung phải kê khai; sau đó ký, ghi rõ họ tên, ngày tháng năm nhận.'
+};
+const HELP={'meta.loai':['1'],'meta.ngay':['2'],'meta.quocHieu':['*'],'meta.noiKy':['41'],'meta.kyTrang':['1c'],
+ 'p.cccd':['3'],'vc.cccd':['3'],'con.cccd':['3'],'vc.chucVu':['4'],'vc.coQuan':['4'],
+ '*.diaChi':['8'],'datO.dienTich':['9'],'datKhac.dienTich':['9'],'datKhac.loai':['13'],'*.gcn':['11'],
+ '*.nguon':['12a'],'*.tinhTrang':['12b'],'*.ghiChu':['12c'],'nha.loai':['14'],'nha.dienTich':['15'],'ct.dienTich':['15'],'ct.ten':['16'],
+ 'cay.loai':['17'],'rung.loai':['18'],'kl.ten':['19'],'kl.soLuong':['19'],
+ 'tien.mat':['20'],'tien.matTT':['21'],'*.mc':['22'],'tien.choVayMC':['22'],'tien.traTruocMC':['22'],'tien.khacMC':['22'],'tien.khacLoai':['23'],'tk.so':['23'],'stk.so':['23'],
+ 'cp.ten':['24'],'tp.ten':['24'],'cp.giaTri':['25'],'tp.giaTri':['25'],'gtcg.giaTri':['25'],'vg.hinhThuc':['26'],'vg.giaTri':['27'],'gtcg.ten':['28'],
+ 'dk.giaTri':['29'],'tsk.slgt':['29'],'tsk.loai':['30'],'nuocNgoai':['31'],'tknn.chu':['32'],'tknn.nh':['32'],
+ 'tn.luong':['33'],'tn.vcLuong':['33'],'tn.con':['33'],'tn.chung':['33'],'tn.kd':['34'],'tn.vcKd':['34'],
+ 'tang.noiDung':['36'],'tang.giaiTrinh':['37'],'giam.noiDung':['38'],'giam.nguyenNhan':['39'],'iv1':['40'],'iv2':['40'],
+ 'ky.ngayNhan':['41','42'],'ky.nguoiNhan':['42']};
+['datO','datKhac','nha','ct','cay','rung','vkt','kl'].forEach(k=>HELP[k+'.giaTri']=['10']);
+const SUGG={
+ nguon:['Tự mua bằng tiền tự có','Nhận chuyển nhượng bằng tiền tự có','Mua bằng tiền tự có và tiền vay ngân hàng','Được thừa kế','Được bố mẹ cho, tặng','Tự xây dựng bằng tiền tự có','Được Nhà nước giao đất'],
+ tinhTrang:['Đang sử dụng để ở','Đang sử dụng','Đang cho thuê','Đang kinh doanh','Đang bỏ không','Đang thế chấp tại Ngân hàng …','Nhờ người khác đứng tên hộ: họ tên …, số định danh …','Đứng tên hộ người khác: họ tên …, số định danh …'],
+ gcn:['Số … do … cấp ngày …/…/…, đứng tên …','Chưa được cấp Giấy chứng nhận'],
+ loaiNha:['Căn hộ','Nhà ở riêng lẻ','Biệt thự'],
+ loaiDat:['Đất trồng cây lâu năm','Đất trồng cây hằng năm khác','Đất trồng lúa','Đất nuôi trồng thủy sản','Đất rừng sản xuất','Đất thương mại, dịch vụ'],
+ ngheVC:['Nghỉ hưu','Nội trợ','Kinh doanh tự do','Lao động tự do','Giáo viên','Viên chức','Công chức'],
+ donViKL:['… chỉ vàng 9999','… lượng vàng SJC','… gam','… viên'],
+ matTT:['Thuộc sở hữu thực tế của gia đình','Trong đó … đồng là tiền giữ hộ cho …'],
+ noiCap:['Bộ Công an','Cục Cảnh sát quản lý hành chính về trật tự xã hội'],
+ hinhThuc:['Góp vốn bằng tiền vào Công ty …','Góp vốn bằng quyền sử dụng đất vào …'],
+ gtcg:['Hợp đồng bảo hiểm nhân thọ','Kỳ phiếu','Tín phiếu','Séc','Hối phiếu','Chứng chỉ quỹ'],
+ tsk:['Bộ bàn ghế gỗ','Tài sản số','Biển số xe trúng đấu giá','Tranh, ảnh','Cây cảnh','Cổ vật','Đồ mỹ nghệ'],
+ dk:['Ô tô con nhãn hiệu …','Xe mô tô nhãn hiệu …','Thuyền …'],
+ khacLoai:['Tiền gửi tại ví điện tử …','Tiền gửi tại công ty chứng khoán …']};
+const SUGMAP={'*.nguon':'nguon','*.tinhTrang':'tinhTrang','*.gcn':'gcn','nha.loai':'loaiNha','datKhac.loai':'loaiDat','vc.chucVu':'ngheVC','kl.soLuong':'donViKL',
+ 'tien.matTT':'matTT','p.noiCap':'noiCap','vc.noiCap':'noiCap','con.noiCap':'noiCap','vg.hinhThuc':'hinhThuc','gtcg.ten':'gtcg','tsk.loai':'tsk','dk.ten':'dk','tien.khacLoai':'khacLoai'};
+const npath=p=>p.replace(/\.\d+\./,'.');
+const lookup=(map,p)=>{const n=npath(p);return map[n]||map['*.'+n.split('.').pop()]};
+const SEC_HINT={
+ 'Thông tin bản kê khai':['1','1b','1c'],'II.1. Quyền sử dụng đất':['5','6','7','13'],'II.2. Nhà ở, công trình xây dựng':['5','16'],
+ 'II.3. Tài sản khác gắn liền với đất':['17','18'],'II.4. Vàng, kim cương, bạch kim, kim loại quý, đá quý':['19'],'II.5. Tiền (tiền Việt Nam, ngoại tệ)':['20','23'],
+ 'II.6. Cổ phiếu, trái phiếu, vốn góp, giấy tờ có giá':['24'],'II.7. Tài sản khác':['30'],'II.8–9. Tài sản, tài khoản ở nước ngoài':['31','32'],
+ 'II.10. Tổng thu nhập giữa hai lần kê khai':['33'],'III. Biến động tài sản, thu nhập':['35'],'IV. Nội dung thay đổi, bổ sung, điều chỉnh':['40'],'Ký nhận':['42']};
+const noteTxt=ids=>ids.map(i=>`<div>${/^\d+$/.test(i)?`<b>[${i}]</b> `:''}${NOTES[i]}</div>`).join('');
+
 const sum=(a,k)=>(a||[]).reduce((t,x)=>t+num(x&&x[k]),0);
 const isEmpty=o=>o==null||(typeof o==='object'?Object.values(o).every(isEmpty):String(o).trim()==='');
 const ORD=['nhất','hai','ba','tư','năm','sáu','bảy','tám','chín','mười'];
@@ -268,12 +396,16 @@ function calc(){
 function fieldHTML(f,path){
   const v=get(d,path);const cls='f'+(f.full?' full':'');
   const cp=f.copy?`<button type="button" class="cp" data-cp="${f.copy}" data-to="${path}" title="Lấy theo người kê khai">${f.cpl||'= người kê khai'}</button>`:'';
+  const hl=lookup(HELP,path),sg=lookup(SUGMAP,path),dl=sg?` list="dl-${sg}" autocomplete="off"`:'';
+  const kx=f.kxd?`<button type="button" class="cp" data-kxd="${path}" title="Theo hướng dẫn [10]">${v==='KXĐ'?'Nhập số tiền':'Không XĐ được'}</button>`:'';
   let inp;
   if(f.t==='textarea')inp=`<textarea rows="3" data-p="${path}">${esc(v)}</textarea>`;
   else if(f.t==='select')inp=`<select data-p="${path}">${f.opts.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`;
+  else if(f.t==='money'&&v==='KXĐ')inp=`<input class="kxd" readonly value="Không xác định được giá trị (ghi lý do ở Ghi chú)">`;
   else if(f.t==='money')inp=`<input data-p="${path}" data-money inputmode="numeric" placeholder="0" value="${fmt(v)}">`;
-  else inp=`<input type="${f.t}" data-p="${path}" value="${esc(v)}">`;
-  return `<div class="${cls}"><label><span>${f.l}</span>${cp}</label>${inp}</div>`;
+  else inp=`<input type="${f.t}" data-p="${path}" value="${esc(v)}"${dl}>`;
+  const hb=hl?`<button type="button" class="hp" data-help title="Xem hướng dẫn">?</button>`:'';
+  return `<div class="${cls}"><label><span>${f.l}${hb}</span><span>${kx}${cp}</span></label>${inp}${hl?`<div class="fh">${noteTxt(hl)}</div>`:''}</div>`;
 }
 function nodeHTML(n){
   if(n.sub)return `<div class="sub">${n.sub}</div>`;
@@ -287,7 +419,7 @@ function nodeHTML(n){
 }
 function renderForm(){
   const y=$('#form').scrollTop;
-  $('#form').innerHTML=SCHEMA.map((s,i)=>`<details class="sec" data-i="${i}"${openSt[i]?' open':''} style="--c:${THEME[i%THEME.length][0]};--ct:${THEME[i%THEME.length][1]}"><summary><span class="ic">${ICONS[i]||'📌'}</span><span class="tt">${s.t}</span><span class="cnt"></span><span class="ar">▶</span></summary>${s.hint?`<div class="hint">${s.hint}</div>`:''}<div class="grid">${s.n.map(nodeHTML).join('')}</div></details>`).join('');
+  $('#form').innerHTML=SCHEMA.map((s,i)=>`<details class="sec" data-i="${i}"${openSt[i]?' open':''} style="--c:${THEME[i%THEME.length][0]};--ct:${THEME[i%THEME.length][1]}"><summary><span class="ic">${ICONS[i]||'📌'}</span><span class="tt">${s.t}</span><span class="cnt"></span><span class="ar">▶</span></summary>${(s.hint||SEC_HINT[s.t])?`<div class="hint">${s.hint?`<div>💡 ${s.hint}</div>`:''}${SEC_HINT[s.t]?noteTxt(SEC_HINT[s.t]):''}</div>`:''}<div class="grid">${s.n.map(nodeHTML).join('')}</div></details>`).join('');
   $('#form').scrollTop=y;updCalc();updCount();
 }
 const ICONS=['📋','👤','💑','👶','🗺️','🏠','🌳','💎','💰','📈','🚗','🌏','💵','🧾','🔄','✏️','✍️'];
@@ -303,7 +435,7 @@ function updCount(){let tot=0,fil=0;
 function updCalc(){const c=calc();document.querySelectorAll('[data-calc]').forEach(e=>e.value=fmt(c[e.dataset.calc])+' đồng')}
 
 let tmr;
-function changed(){save();updCalc();updCount();clearTimeout(tmr);tmr=setTimeout(renderDoc,250)}
+function changed(){save();updCalc();updCount();updPage();clearTimeout(tmr);tmr=setTimeout(renderDoc,250)}
 
 $('#form').addEventListener('input',e=>{
   const el=e.target,p=el.dataset.p;if(!p)return;
@@ -318,6 +450,8 @@ $('#form').addEventListener('click',e=>{
     const items=b.parentElement.querySelectorAll('.item');const last=items[items.length-1];if(last){const i=last.querySelector('input,textarea');i&&i.focus()}}
   else if(b.dataset.del){const it=d[b.dataset.del][b.dataset.i];if(isEmpty(it)||confirm('Xóa mục này?')){d[b.dataset.del].splice(b.dataset.i,1);renderForm();changed()}}
   else if(b.dataset.up){const a=d[b.dataset.up],i=+b.dataset.i;[a[i-1],a[i]]=[a[i],a[i-1]];renderForm();changed()}
+  else if(b.hasAttribute('data-help')){b.closest('.f').querySelector('.fh').classList.toggle('show')}
+  else if(b.dataset.kxd){set(d,b.dataset.kxd,get(d,b.dataset.kxd)==='KXĐ'?'':'KXĐ');renderForm();changed()}
   else if(b.dataset.cp){set(d,b.dataset.to,get(d,b.dataset.cp)||'');renderForm();changed()}
 });
 
@@ -325,7 +459,7 @@ $('#form').addEventListener('click',e=>{
 const DOTS='<span class="dots">………………</span>';
 const v=x=>(x==null||String(x).trim()==='')?DOTS:esc(x).replace(/\n/g,'<br>');
 const fd=s=>{if(!s)return'';const[y,m,dd]=s.split('-');return `${dd}/${m}/${y}`};
-const mv=x=>(x===''||x==null)?'':fmt(x)+' đồng';
+const mv=x=>(x===''||x==null)?'':x==='KXĐ'?'Không xác định được giá trị':fmt(x)+' đồng';
 const SP='&nbsp;&nbsp;&nbsp;';
 const dateWords=(s,cap)=>{const w=cap?'Ngày':'ngày';if(!s)return `${w} …… tháng …… năm ……`;const[y,m,dd]=s.split('-');return `${w} ${dd} tháng ${m} năm ${y}`};
 
@@ -347,7 +481,7 @@ function doc(){
     if(kind!=='con')p(`- Số điện thoại: ${v(x.sdt)}`);
   };
 
-  o.push(`<table class="d-hd"><tr><td style="width:42%">${esc(m.capTren)}<br><b>${esc(m.donVi)}</b><br>―――――――</td><td><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>―――――――――――</td></tr></table>`);
+  o.push(`<table class="d-hd"><tr><td style="width:42%">${esc(m.capTren)}<br><b>${esc(m.donVi)}</b><br>―――――――</td><td>${m.quocHieu==='ĐẢNG CỘNG SẢN VIỆT NAM'?'<b>ĐẢNG CỘNG SẢN VIỆT NAM</b><br>―――――――――――':'<b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>―――――――――――'}</td></tr></table>`);
   p(`BẢN KÊ KHAI TÀI SẢN, THU NHẬP ${esc(m.loai||'')}`,'d-t');
   p(`(${dateWords(m.ngay,true)})`,'d-c d-b');
 
@@ -400,6 +534,7 @@ function doc(){
 
   const tn=d.tn||{};
   p('10. Tổng thu nhập giữa hai lần kê khai, gồm thu nhập bằng tiền; bằng tài sản hoặc hiện vật có giá trị (ước tính hoặc giá niêm yết):');
+  if(m.loai==='LẦN ĐẦU'&&!c.tnTong)p('Kê khai lần đầu, không phải kê khai.');else{
   p(`- Thu nhập của người kê khai: ${mv(c.tnNguoi)}, gồm:`);
   p(`+ Thu nhập từ lương, phụ cấp, trợ cấp: ${v(mv(tn.luong))}`);
   p(`+ Thu nhập từ kinh doanh hoặc từ nguồn khác (nếu có): ${v(mv(tn.kd))}`);
@@ -408,7 +543,7 @@ function doc(){
   p(`+ Thu nhập từ kinh doanh hoặc từ nguồn khác (nếu có): ${v(mv(tn.vcKd))}`);
   p(`- Thu nhập của con chưa thành niên: ${v(mv(tn.con))}`);
   p(`- Các khoản thu nhập chung: ${v(mv(tn.chung))}`);
-  p(`- Tổng thu nhập giữa hai lần kê khai: <b>${mv(c.tnTong)}</b>`);
+  p(`- Tổng thu nhập giữa hai lần kê khai: <b>${mv(c.tnTong)}</b>`);}
   p('11. Các khoản nợ có giá trị từ 150 triệu đồng trở lên: kê khai các khoản nợ bằng tiền, bằng hiện vật, ... của tổ chức, cá nhân; ghi rõ số lượng, chủng loại, giá trị; tài liệu minh chứng (nếu có).');
   if(!lines(d.no,x=>p(`- ${v(x.noiDung)}${SP}Giá trị: ${v(mv(x.giaTri))}${SP}Tài liệu minh chứng (nếu có): ${v(x.mc)}`)))none();
 
@@ -469,6 +604,97 @@ document.addEventListener('keydown',e=>{
 },true);
 document.addEventListener('dragstart',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 
+
+/* ---------- Gợi ý chọn nhanh ---------- */
+$('#dls').innerHTML=Object.entries(SUGG).map(([k,a])=>`<datalist id="dl-${k}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('');
+
+/* ---------- Ký từng trang khi in ---------- */
+function updPage(){const m=d.meta||{};$('#pgStyle').textContent=m.kyTrang==='Không'?'':`@media print{@page{@bottom-right{content:"Người kê khai ký: ....................";font-family:"Times New Roman";font-size:11pt;font-style:italic}@bottom-left{content:"Trang " counter(page);font-family:"Times New Roman";font-size:10pt}}}`}
+
+/* ---------- Kiểm tra trước khi in ---------- */
+const SECI=t=>SCHEMA.findIndex(s=>s.t.startsWith(t));
+function check(){
+  const R=[],m=d.meta||{},c=calc(),T=150000000;
+  const add=(lv,sec,msg)=>R.push({lv,sec:SECI(sec),msg});
+  const e=(x)=>x==null||String(x).trim()==='';
+  if(e(m.ngay))add('err','Thông tin','Chưa có <b>ngày kê khai</b> (ngày chốt thông tin, dữ liệu) [2].');
+  const p=d.p||{},need={hoTen:'Họ và tên',ngaySinh:'Ngày sinh',queQuan:'Quê quán',thuongTru:'Nơi thường trú',noiO:'Nơi ở hiện nay',chucVu:'Chức vụ/chức danh',coQuan:'Cơ quan, đơn vị công tác',cccd:'Số căn cước/CCCD',ngayCap:'Ngày cấp',noiCap:'Nơi cấp'};
+  const miss=Object.keys(need).filter(k=>e(p[k])).map(k=>need[k]);
+  if(miss.length)add('err','I.1','Người kê khai còn thiếu: <b>'+miss.join(', ')+'</b>. Không được bỏ trống [1].');
+  if(!isEmpty(d.vc)){const vc=d.vc,mv2=['hoTen','ngaySinh','thuongTru','cccd'].filter(k=>e(vc[k])).map(k=>need[k]);
+    if(mv2.length)add('warn','I.2','Vợ/chồng còn thiếu: '+mv2.join(', ')+'.');
+    if(e(vc.chucVu))add('warn','I.2','Vợ/chồng chưa ghi nghề nghiệp, công việc (nghỉ hưu, nội trợ, kinh doanh tự do… cũng phải ghi rõ) [4].');}
+  else add('info','I.2','Mục vợ/chồng để trống → bản in ghi “Không có”. Kiểm tra lại nếu đã kết hôn.');
+  (d.con||[]).forEach((x,i)=>{if(isEmpty(x))return;
+    if(e(x.hoTen)||e(x.ngaySinh))add('warn','I.3',`Con thứ ${ordn(i)}: thiếu họ tên hoặc ngày sinh.`);
+    if(x.ngaySinh&&m.ngay){const a=new Date(x.ngaySinh),b=new Date(m.ngay);let age=b.getFullYear()-a.getFullYear();if(b<new Date(b.getFullYear(),a.getMonth(),a.getDate()))age--;
+      if(age>=18)add('warn','I.3',`Con thứ ${ordn(i)} đã đủ ${age} tuổi tại ngày kê khai — <b>không phải con chưa thành niên</b>, xem lại.`)}});
+  const assets=[['datO','II.1','Đất ở','Thửa',1],['datKhac','II.1','Đất khác','Thửa',1],['nha','II.2','Nhà ở','Nhà',1],['ct','II.2','Công trình','Công trình',1],
+    ['cay','II.3','Cây lâu năm','Mục',0],['rung','II.3','Rừng sản xuất','Mục',0],['kl','II.4','Kim loại quý, đá quý','Tài sản',0]];
+  assets.forEach(([k,sec,name,it,hasGcn])=>{const a=(d[k]||[]).filter(x=>!isEmpty(x));let tot=0,kxd=0;
+    a.forEach((x,i)=>{const lb=`${name} – ${it.toLowerCase()} thứ ${ordn(i)}`;
+      if(e(x.giaTri))add('err',sec,`${lb}: chưa ghi <b>giá trị</b> (nếu không xác định được thì bấm “Không XĐ được” và ghi lý do) [10].`);
+      else if(x.giaTri==='KXĐ'){kxd=1;if(e(x.ghiChu))add('warn',sec,`${lb}: ghi “không xác định được giá trị” thì phải <b>ghi rõ lý do</b> ở Ghi chú [10].`)}
+      tot+=num(x.giaTri);
+      if(hasGcn&&e(x.gcn))add('warn',sec,`${lb}: chưa ghi Giấy chứng nhận — ghi số GCN và tên người được cấp, hoặc “chưa được cấp Giấy chứng nhận” [11].`);
+      if(e(x.nguon))add('warn',sec,`${lb}: chưa ghi <b>nguồn hình thành</b> (tự mua bằng tiền tự có, vay, thừa kế…) [12].`);
+      if(e(x.diaChi)&&'diaChi' in x)add('warn',sec,`${lb}: chưa ghi địa chỉ [8].`);
+      if(x.diaChi&&/huyện/i.test(x.diaChi))add('info',sec,`${lb}: địa chỉ còn “huyện” — ghi theo đơn vị hành chính sau sáp nhập 01/7/2025, kèm địa chỉ cũ nếu GCN ghi địa chỉ cũ [8].`);
+    });
+    if(a.length&&!kxd&&tot<T)add('info',sec,`${name}: tổng giá trị ${fmt(tot)} đ, <b>dưới 150 triệu</b> — loại tài sản này không bắt buộc kê khai [5]. Nếu lần trước có kê khai thì ghi giải thích ở mục IV [40].`);
+  });
+  const t=d.tien||{};
+  if(c.tienTong&&c.tienTong<T)add('info','II.5',`Tổng tiền ${fmt(c.tienTong)} đ, <b>dưới 150 triệu</b> — không bắt buộc kê khai mục 5 [5].`);
+  if(num(t.choVay)&&e(t.choVayMC))add('info','II.5','Có tiền cho vay — nên ghi tài liệu minh chứng (hợp đồng vay…) [22].');
+  [['cp','Cổ phiếu'],['tp','Trái phiếu'],['vg','Vốn góp'],['gtcg','Giấy tờ có giá']].forEach(([k,n])=>(d[k]||[]).forEach((x,i)=>{if(!isEmpty(x)&&e(x.giaTri))add('err','II.6',`${n} thứ ${ordn(i)}: chưa ghi giá trị [25].`)}));
+  (d.dk||[]).forEach((x,i)=>{if(isEmpty(x))return;if(e(x.soDK))add('warn','II.7',`Tài sản đăng ký thứ ${ordn(i)}: chưa ghi số đăng ký.`);if(e(x.giaTri))add('err','II.7',`Tài sản đăng ký thứ ${ordn(i)}: chưa ghi giá trị [29].`);
+    else if(x.giaTri!=='KXĐ'&&num(x.giaTri)<T)add('info','II.7',`Tài sản đăng ký thứ ${ordn(i)} dưới 150 triệu — không bắt buộc kê khai [29].`)});
+  (d.no||[]).forEach((x,i)=>{if(!isEmpty(x)&&num(x.giaTri)&&num(x.giaTri)<T)add('info','II.11',`Khoản nợ thứ ${ordn(i)} dưới 150 triệu — không bắt buộc kê khai.`)});
+  if(m.loai==='LẦN ĐẦU'){
+    if(c.tnTong)add('info','II.10','Kê khai <b>lần đầu</b> không phải kê khai tổng thu nhập giữa hai lần kê khai [1].');
+    if(!isEmpty(d.tang)||!isEmpty(d.giam))add('info','III.','Kê khai <b>lần đầu</b> không phải kê khai Mục III (biến động) [1].');
+  }else{
+    if(!c.tnTong)add('err','II.10','Chưa ghi <b>tổng thu nhập giữa hai lần kê khai</b> (tính từ ngày kế tiếp sau lần kê khai trước đến ngày kê khai) [33].');
+    if(isEmpty(d.tang)&&isEmpty(d.giam))add('info','III.','Mục III đang trống → in “Không có”. Nếu có tài sản, thu nhập tăng/giảm so với lần trước thì phải kê khai [35].');
+  }
+  (d.tang||[]).forEach((x,i)=>{if(isEmpty(x))return;if(e(x.giaiTrinh))add('err','III.',`Tài sản, thu nhập tăng thứ ${ordn(i)}: chưa <b>giải trình nguồn gốc</b> [37].`);if(x.noiDung&&!/\d/.test(x.noiDung))add('warn','III.',`Tài sản, thu nhập tăng thứ ${ordn(i)}: nên ghi rõ <b>giá trị</b> [37].`)});
+  (d.giam||[]).forEach((x,i)=>{if(!isEmpty(x)&&e(x.nguyenNhan))add('err','III.',`Tài sản, thu nhập giảm thứ ${ordn(i)}: chưa ghi <b>nguyên nhân giảm</b> [39].`)});
+  if(e(m.noiKy))add('warn','Thông tin','Chưa ghi địa danh nơi ký.');
+  add('info','Ký nhận','Bản giấy: <b>ký ở từng trang</b>, ký và ghi rõ họ tên ở trang cuối; lập <b>02 bản</b> [1].');
+  return R;
+}
+function showCheck(){
+  const R=check(),n=l=>R.filter(x=>x.lv===l).length,ic={err:'⛔',warn:'⚠️',info:'💡'},nm={err:'Lỗi phải sửa',warn:'Nên xem lại',info:'Lưu ý'};
+  $('#checkBody').innerHTML=`<div class="sumbar"><span style="background:#fdecea;color:#c62828">⛔ ${n('err')} lỗi</span><span style="background:#fff6e0;color:#e65100">⚠️ ${n('warn')} cần xem lại</span><span style="background:#e8f1fd;color:#1565c0">💡 ${n('info')} lưu ý</span></div>`+
+   (n('err')+n('warn')===0?'<p style="font-weight:700;color:#2e7d32">🎉 Không thấy lỗi thường gặp. Bấm “In / Lưu PDF” để in.</p>':'')+
+   ['err','warn','info'].map(l=>R.filter(x=>x.lv===l).map(x=>`<div class="iss ${l}" data-sec="${x.sec}"><span>${ic[l]}</span><div style="flex:1">${x.msg}</div><span class="sx">${x.sec>=0?SCHEMA[x.sec].t.split(' ')[0]:''} ›</span></div>`).join('')).join('')+
+   '<p style="font-size:12px;color:#5b6677;margin-top:10px">Bấm vào từng dòng để chuyển tới mục cần sửa. Công cụ chỉ rà các lỗi thường gặp; người kê khai vẫn chịu trách nhiệm về nội dung.</p>';
+  $('#mCheck').classList.add('on');
+}
+$('#bCheck').onclick=showCheck;
+$('#checkBody').addEventListener('click',e=>{const it=e.target.closest('.iss');if(!it||it.dataset.sec<0)return;const i=+it.dataset.sec;
+  $('#mCheck').classList.remove('on');document.body.classList.remove('show-pv');openSt[i]=true;const sec=document.querySelector(`details.sec[data-i="${i}"]`);sec.open=true;sec.scrollIntoView({behavior:'smooth',block:'start'})});
+document.querySelectorAll('.modal').forEach(md=>md.addEventListener('click',e=>{if(e.target===md||e.target.hasAttribute('data-close'))md.classList.remove('on')}));
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(x=>x.classList.remove('on'))});
+
+/* ---------- Tra cứu hướng dẫn ---------- */
+function showGuide(){
+  const order=['1','1b','1c','1d','*',...Array.from({length:41},(_,i)=>String(i+2)).flatMap(i=>i==='12'?['12a','12b','12c']:[i])];
+  $('#guideBody').innerHTML=`<input id="gq" placeholder="🔎 Gõ để tìm, VD: giá trị, sáp nhập, 150 triệu, thừa kế…">
+<h3>⚡ Những điều quan trọng nhất</h3><ol>
+<li>Không bỏ trống: mục nào không có thì ghi <b>“Không có”</b> (công cụ tự ghi khi bạn để trống danh sách).</li>
+<li>Chỉ kê khai loại tài sản có <b>tổng giá trị từ 150 triệu đồng trở lên</b>.</li>
+<li>Giá trị ghi theo <b>thời điểm mua/nhận/xác lập</b>, không phải giá hiện nay.</li>
+<li>Địa chỉ ghi theo <b>đơn vị hành chính sau sáp nhập 01/7/2025</b> (kèm địa chỉ cũ nếu giấy tờ còn ghi cũ).</li>
+<li><b>Lần đầu</b>: không kê khai tổng thu nhập (mục 10) và Mục III. Từ lần 2: phải giải trình tài sản, thu nhập tăng/giảm.</li>
+<li>Bản giấy: <b>ký từng trang</b>, ký ghi rõ họ tên trang cuối, lập <b>02 bản</b>.</li>
+<li>Mẹo: bấm dấu <b style="color:#fff;background:#2b59c3;border-radius:50%;padding:0 5px">?</b> cạnh mỗi ô để xem hướng dẫn; bấm <b>✅ Kiểm tra</b> trước khi in.</li></ol>
+<h3>📚 Toàn bộ chú thích hướng dẫn</h3><div id="gl">${order.filter(k=>NOTES[k]).map(k=>`<div class="nt">${/^\d+$/.test(k)?`<b>[${k}]</b> `:''}${NOTES[k]}</div>`).join('')}</div>`;
+  $('#gq').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#gl .nt').forEach(x=>x.style.display=!q||x.textContent.toLowerCase().includes(q)?'':'none')};
+  $('#mGuide').classList.add('on');
+}
+$('#bGuide').onclick=showGuide;
+
 /* ---------- Mã QR Zalo + dòng chữ chạy ---------- */
 (()=>{const box=$('#qrBox'),tk=$('#ticker'),sp=tk.querySelector('.tk');
   box.addEventListener('click',e=>{if(e.target.classList.contains('qx')){box.classList.remove('big');box.classList.add('mini');e.stopPropagation();return}
@@ -481,7 +707,7 @@ document.addEventListener('dragstart',e=>{if(!e.target.closest('input,textarea')
   setTimeout(run,4000);
 })();
 
-renderForm();renderDoc();
+updPage();renderForm();renderDoc();
 })();
 </script>
 </body>

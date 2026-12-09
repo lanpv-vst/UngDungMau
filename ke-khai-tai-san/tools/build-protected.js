@@ -8,11 +8,11 @@ const { minify } = require('html-minifier-terser');
 const dir = path.join(__dirname, '..');
 
 const OPT = {
-  compact: true, controlFlowFlattening: true, controlFlowFlatteningThreshold: 0.6,
-  deadCodeInjection: true, deadCodeInjectionThreshold: 0.2,
+  compact: true, controlFlowFlattening: true, controlFlowFlatteningThreshold: 0.4,
+  deadCodeInjection: true, deadCodeInjectionThreshold: 0.05,
   stringArray: true, stringArrayEncoding: ['rc4'], stringArrayThreshold: 1,
   stringArrayRotate: true, stringArrayShuffle: true, stringArrayWrappersCount: 2,
-  splitStrings: true, splitStringsChunkLength: 6, transformObjectKeys: true,
+  splitStrings: true, splitStringsChunkLength: 12, transformObjectKeys: true,
   identifierNamesGenerator: 'hexadecimal', numbersToExpressions: true,
   selfDefending: true, debugProtection: true, debugProtectionInterval: 2000,
   disableConsoleOutput: true, unicodeEscapeSequence: false,
