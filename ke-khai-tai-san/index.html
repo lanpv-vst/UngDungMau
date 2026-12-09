@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kê khai tài sản, thu nhập</title>
+<style>
+:root{--b:#1d4e89;--bg:#eef1f5;--bd:#cfd7e1;--mut:#55606d}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#1b1f24}
+.bar{position:sticky;top:0;z-index:20;background:var(--b);color:#fff;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px}
+.bar h1{font-size:15px;margin:0 auto 0 0;font-weight:600}
+.bar button,.bar label.btn{background:#fff;color:var(--b);border:0;border-radius:6px;padding:6px 10px;font:inherit;font-weight:600;cursor:pointer}
+.bar .ghost{background:transparent;color:#fff;border:1px solid #ffffff88}
+.tabs{display:none}
+main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.15fr);gap:12px;padding:12px;height:calc(100vh - 50px)}
+#form,#pv{overflow:auto;padding-bottom:40px}
+details.sec{background:#fff;border:1px solid var(--bd);border-radius:8px;margin-bottom:8px}
+details.sec>summary{padding:10px 12px;font-weight:600;cursor:pointer;color:var(--b)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:4px 12px 12px}
+.f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.full{grid-column:1/-1}
+.f label{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:6px}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;width:100%;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #7fa7d9;border-color:#7fa7d9}
+input[data-money]{text-align:right}
+.calc{background:#eaf2fb;font-weight:700;text-align:right}
+.sub{grid-column:1/-1;font-weight:600;margin-top:6px;border-bottom:1px solid #e3e7ec;padding-bottom:2px}
+.list{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.list>.lh{font-weight:600}
+.item{border:1px dashed #aebbcb;border-radius:8px;padding:8px;background:#f8fafc}
+.item .grid{padding:0}
+.ih{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px;font-size:13px}
+.item button,.add,.cp{font:inherit;font-size:12px;border-radius:5px;cursor:pointer;padding:3px 8px;border:1px solid var(--bd);background:#fff}
+.add{align-self:flex-start;border-color:var(--b);color:var(--b);font-weight:600;padding:5px 10px}
+.del{color:#b42318;border-color:#f1b5ae!important}
+.cp{padding:0 6px;font-size:11px;color:var(--b)}
+.empty{color:var(--mut);font-style:italic;font-size:13px}
+.hint{font-size:12px;color:var(--mut);padding:0 12px 10px}
+.page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:20mm 20mm 20mm 30mm;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:8px 14px;border-radius:6px;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+@media(max-width:900px){
+  main{grid-template-columns:1fr;height:auto}
+  #form,#pv{overflow:visible}
+  .tabs{display:flex;gap:4px;width:100%}
+  .tabs button{flex:1}
+  .tabs button.on{background:#ffd666}
+  body:not(.show-pv) #pv{display:none}
+  body.show-pv #form{display:none}
+  .page{width:auto;min-height:0;padding:14px}
+  .grid{grid-template-columns:1fr}
+}
+@media print{
+  .bar,#form,#toast{display:none!important}
+  body{background:#fff}
+  main{display:block;padding:0;height:auto}
+  #pv{display:block!important;overflow:visible}
+  .page{box-shadow:none;width:auto;min-height:0;padding:0;margin:0}
+  .dots{color:#000!important}
+  @page{size:A4;margin:20mm 20mm 20mm 30mm}
+}
+</style>
+<style id="docCss">
+.doc{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.4;color:#000}
+.doc p{margin:0 0 3pt;text-align:justify}
+.d-c{text-align:center!important}
+.d-t{text-align:center!important;font-weight:bold;font-size:14pt;margin-top:14pt!important}
+.d-h{font-weight:bold;margin-top:8pt!important}
+.d-b{font-weight:bold}
+.d-i{font-style:italic}
+.d-ind{padding-left:18pt}
+.dots{color:#888}
+table.d-hd,table.d-sig{width:100%;border-collapse:collapse}
+table.d-hd td,table.d-sig td{vertical-align:top;text-align:center;font-family:"Times New Roman",Times,serif;font-size:13pt;border:0;padding:0}
+table.d-hd td{font-size:12pt;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Kê khai tài sản, thu nhập (mẫu NĐ 164)</h1>
+  <div class="tabs"><button id="tabF" class="on">Nhập liệu</button><button id="tabP">Xem bản in</button></div>
+  <button id="bPrint">In / Lưu PDF</button>
+  <button id="bWord">Tải Word</button>
+  <button id="bSave" class="ghost">Xuất dữ liệu</button>
+  <label class="btn ghost" style="background:transparent;color:#fff;border:1px solid #ffffff88">Nhập dữ liệu<input id="fImp" type="file" accept=".json" hidden></label>
+  <button id="bClear" class="ghost">Xóa hết</button>
+</div>
+<main>
+  <section id="form"></section>
+  <section id="pv"><div class="page"><div id="doc" class="doc"></div></div></section>
+</main>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const KEY='kekhai_ts_tn_nd164_v1';
+const $=s=>document.querySelector(s);
+
+/* ---------- Khai báo các trường ---------- */
+const F=(k,l,t='text',o={})=>Object.assign({k,l,t},o);
+const W=(k,l,t='text',o={})=>F(k,l,t,Object.assign({full:1},o));
+const C=(calc,l)=>({calc,l});
+const H=sub=>({sub});
+const L=(list,label,item,fields,hint)=>({list,label,item,fields,hint});
+const OI=[W('nguon','+ Nguồn hình thành'),W('tinhTrang','+ Tình trạng quản lý, sử dụng'),W('ghiChu','+ Ghi chú')];
+const OIS=[W('nguon','+ Nguồn hình thành'),W('tinhTrang','+ Tình trạng quản lý, sử dụng, sở hữu'),W('ghiChu','+ Ghi chú')];
+
+const SCHEMA=[
+{t:'Thông tin bản kê khai',open:1,n:[
+  W('meta.capTren','Cơ quan cấp trên'),W('meta.donVi','Cơ quan, đơn vị (dòng in đậm)'),
+  F('meta.loai','Loại kê khai','select',{opts:['LẦN ĐẦU','HẰNG NĂM','BỔ SUNG','PHỤC VỤ CÔNG TÁC CÁN BỘ']}),
+  F('meta.ngay','Ngày kê khai','date'),F('meta.noiKy','Địa danh nơi ký (VD: Thái Nguyên)')]},
+{t:'I.1. Người kê khai',open:1,n:[
+  W('p.hoTen','Họ và tên'),F('p.ngaySinh','Ngày, tháng, năm sinh','date'),F('p.sdt','Số điện thoại','tel'),
+  W('p.queQuan','Quê quán'),W('p.thuongTru','Nơi thường trú'),W('p.noiO','Nơi ở hiện nay','text',{copy:'p.thuongTru',cpl:'= thường trú'}),
+  F('p.chucVu','Chức vụ/chức danh'),F('p.heSo','Hệ số phụ cấp chức vụ'),W('p.coQuan','Cơ quan, đơn vị công tác'),
+  F('p.cccd','Số thẻ căn cước/CCCD/Số ĐDCN'),F('p.ngayCap','Ngày cấp','date'),W('p.noiCap','Nơi cấp')]},
+{t:'I.2. Vợ hoặc chồng',hint:'Để trống toàn bộ nếu không có → bản in ghi "Không có".',n:[
+  W('vc.hoTen','Họ và tên'),F('vc.ngaySinh','Ngày, tháng, năm sinh','date'),F('vc.sdt','Số điện thoại','tel'),
+  W('vc.queQuan','Quê quán'),W('vc.thuongTru','Nơi thường trú','text',{copy:'p.thuongTru'}),W('vc.noiO','Nơi ở hiện nay','text',{copy:'p.noiO'}),
+  F('vc.chucVu','Chức vụ/chức danh/nghề nghiệp'),F('vc.heSo','Hệ số phụ cấp chức vụ (nếu có)'),W('vc.coQuan','Cơ quan, đơn vị công tác, nơi làm việc'),
+  F('vc.cccd','Số thẻ căn cước/CCCD/Số ĐDCN'),F('vc.ngayCap','Ngày cấp','date'),W('vc.noiCap','Nơi cấp')]},
+{t:'I.3. Con chưa thành niên',n:[
+  L('con','Con chưa thành niên (con đẻ, con nuôi)','Con',[W('hoTen','Họ và tên'),F('ngaySinh','Ngày, tháng, năm sinh','date'),
+    W('thuongTru','Nơi thường trú','text',{copy:'p.thuongTru'}),W('noiO','Nơi ở hiện nay','text',{copy:'p.noiO'}),
+    F('cccd','Số ĐDCN/Số thẻ căn cước'),F('ngayCap','Ngày cấp','date'),W('noiCap','Nơi cấp')])]},
+{t:'II.1. Quyền sử dụng đất',n:[
+  L('datO','1.1. Đất ở','Thửa',[W('diaChi','Địa chỉ'),F('dienTich','Diện tích (m²)'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sử dụng'),...OI]),
+  L('datKhac','1.2. Các loại đất khác','Thửa',[F('loai','Loại đất'),F('dienTich','Diện tích (m²)'),W('diaChi','Địa chỉ'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sử dụng'),...OI])]},
+{t:'II.2. Nhà ở, công trình xây dựng',n:[
+  L('nha','2.1. Nhà ở','Nhà',[W('diaChi','Địa chỉ'),F('loai','Loại nhà'),F('dienTich','Diện tích sử dụng (m²)'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sở hữu'),...OIS]),
+  L('ct','2.2. Công trình xây dựng khác','Công trình',[F('ten','Tên công trình'),F('dienTich','Diện tích (m²)'),W('diaChi','Địa chỉ'),F('giaTri','Giá trị (đồng)','money'),W('gcn','Giấy chứng nhận quyền sở hữu'),...OIS])]},
+{t:'II.3. Tài sản khác gắn liền với đất',n:[
+  L('cay','3.1. Cây lâu năm','Loại cây',[F('loai','Loại cây'),F('soLuong','Số lượng'),F('giaTri','Giá trị (đồng)','money'),...OIS]),
+  L('rung','3.2. Rừng sản xuất','Rừng',[F('loai','Loại rừng'),F('dienTich','Diện tích'),F('giaTri','Giá trị (đồng)','money'),...OIS]),
+  L('vkt','3.3. Vật kiến trúc khác gắn liền với đất','Vật kiến trúc',[F('ten','Tên gọi'),F('soLuong','Số lượng'),F('donVi','Đơn vị'),F('giaTri','Giá trị (đồng)','money')]),
+  H('Thông tin khác mục 3.3 (nếu có)'),W('vktTT.nguon','+ Nguồn hình thành'),W('vktTT.tinhTrang','+ Tình trạng quản lý, sử dụng, sở hữu'),W('vktTT.ghiChu','+ Ghi chú')]},
+{t:'II.4. Vàng, kim cương, bạch kim, kim loại quý, đá quý',n:[
+  L('kl','Tài sản','Tài sản',[W('ten','Tên tài sản'),F('soLuong','Số lượng, đơn vị tính'),F('giaTri','Tổng giá trị (đồng)','money'),...OIS])]},
+{t:'II.5. Tiền (tiền Việt Nam, ngoại tệ)',n:[
+  F('tien.mat','5.1. Tiền mặt (đồng)','money'),F('tien.matTT','Tình trạng quản lý, sử dụng'),
+  F('tien.choVay','5.2. Tiền cho vay (đồng)','money'),F('tien.choVayMC','Tài liệu minh chứng (nếu có)'),
+  F('tien.traTruoc','5.3. Tiền trả trước (đồng)','money'),F('tien.traTruocMC','Tài liệu minh chứng (nếu có)'),
+  H('5.4. Tiền gửi cá nhân, tổ chức trong nước, tổ chức nước ngoài tại Việt Nam'),
+  L('tk','Tài khoản thanh toán','Tài khoản',[F('so','Số tài khoản'),F('toChuc','Tại đơn vị, tổ chức'),W('soDu','Số dư tại thời điểm kê khai (đồng)','money')]),
+  L('stk','Tài khoản/sổ tiết kiệm','Sổ',[F('so','Số tài khoản/số sổ'),F('toChuc','Tại đơn vị, tổ chức'),W('soTien','Số tiền (đồng)','money')]),
+  F('tien.khacLoai','Các loại tiền gửi khác'),F('tien.khacTong','Tổng số tiền (đồng)','money'),W('tien.khacMC','Tài liệu minh chứng (nếu có)'),
+  C('tienTong','TỔNG TIỀN MỤC 5 (tự tính)')]},
+{t:'II.6. Cổ phiếu, trái phiếu, vốn góp, giấy tờ có giá',n:[
+  L('cp','6.1. Cổ phiếu','Cổ phiếu',[W('ten','Tên cổ phiếu'),F('soLuong','Số lượng'),F('giaTri','Giá trị (đồng)','money')]),
+  L('tp','6.2. Trái phiếu','Trái phiếu',[W('ten','Tên trái phiếu'),F('soLuong','Số lượng'),F('giaTri','Giá trị (đồng)','money')]),
+  L('vg','6.3. Vốn góp','Vốn góp',[F('hinhThuc','Hình thức, loại vốn góp'),F('giaTri','Giá trị (đồng)','money'),W('mc','Tài liệu minh chứng (nếu có)')]),
+  L('gtcg','6.4. Các loại giấy tờ có giá khác','Giấy tờ',[F('ten','Tên giấy tờ có giá'),F('giaTri','Giá trị (đồng)','money'),W('mc','Tài liệu minh chứng (nếu có)')])]},
+{t:'II.7. Tài sản khác',n:[
+  L('dk','7.1. Tài sản phải đăng ký (ô tô, mô tô, xe gắn máy, tàu, thuyền...)','Tài sản',[F('ten','Tên tài sản'),F('soDK','Số đăng ký'),F('giaTri','Giá trị (đồng)','money'),F('khac','Thông tin khác (nếu có)')]),
+  L('tsk','7.2. Tài sản khác (tài sản số, biển số xe, sim, đồ mỹ nghệ, cây cảnh, cổ vật...)','Tài sản',[F('loai','Loại tài sản'),F('slgt','Số lượng, giá trị'),F('khac','Thông tin khác (nếu có)'),F('mc','Tài liệu minh chứng (nếu có)')])]},
+{t:'II.8–9. Tài sản, tài khoản ở nước ngoài',n:[
+  W('nuocNgoai','8. Tài sản ở nước ngoài (để trống = Không có)','textarea'),
+  L('tknn','9. Tài khoản ở nước ngoài','Tài khoản',[F('chu','Tên chủ tài khoản'),F('so','Số tài khoản'),W('nh','Tên ngân hàng, chi nhánh, tổ chức nơi mở tài khoản')])]},
+{t:'II.10. Tổng thu nhập giữa hai lần kê khai',n:[
+  F('tn.luong','Người kê khai: lương, phụ cấp, trợ cấp','money'),F('tn.kd','Người kê khai: kinh doanh/nguồn khác','money'),C('tnNguoi','Thu nhập của người kê khai'),
+  F('tn.vcLuong','Vợ/chồng: lương, phụ cấp, trợ cấp, tiền công','money'),F('tn.vcKd','Vợ/chồng: kinh doanh/nguồn khác','money'),C('tnVC','Thu nhập của vợ/chồng'),
+  F('tn.con','Thu nhập của con chưa thành niên','money'),F('tn.chung','Các khoản thu nhập chung','money'),
+  C('tnTong','TỔNG THU NHẬP GIỮA HAI LẦN KÊ KHAI')]},
+{t:'II.11. Các khoản nợ từ 150 triệu đồng trở lên',n:[
+  L('no','Khoản nợ','Khoản nợ',[W('noiDung','Nội dung (nợ của tổ chức/cá nhân nào, số lượng, chủng loại)'),F('giaTri','Giá trị (đồng)','money'),F('mc','Tài liệu minh chứng (nếu có)')])]},
+{t:'III. Biến động tài sản, thu nhập',hint:'Kê khai lần đầu thì không phải kê khai mục này.',n:[
+  L('tang','1. Tài sản, thu nhập tăng','Tài sản, thu nhập tăng',[W('noiDung','Tài sản, thu nhập tăng'),W('giaiTrinh','Giải trình nguồn gốc tài sản, thu nhập tăng thêm'),W('mc','Tài liệu minh chứng (nếu có)')]),
+  L('giam','2. Tài sản, thu nhập giảm','Tài sản, thu nhập giảm',[W('noiDung','Tài sản, thu nhập giảm'),W('nguyenNhan','Nguyên nhân tài sản, thu nhập giảm'),W('mc','Tài liệu minh chứng (nếu có)')])]},
+{t:'IV. Nội dung thay đổi, bổ sung, điều chỉnh',n:[
+  W('iv1','1. Về thông tin chung (người kê khai, vợ/chồng, con chưa thành niên)','textarea'),
+  W('iv2','2. Về kê khai tài sản, thu nhập, biến động tăng/giảm','textarea')]},
+{t:'Ký nhận',n:[
+  F('ky.noiNhan','Địa danh (người nhận)'),F('ky.ngayNhan','Ngày nhận','date'),
+  F('ky.nguoiNhan','Họ tên người nhận bản kê khai'),F('ky.cvNhan','Chức vụ/chức danh người nhận')]}
+];
+
+/* ---------- Dữ liệu ---------- */
+const today=new Date().toISOString().slice(0,10);
+const defaults=()=>({meta:{capTren:'KHO BẠC NHÀ NƯỚC',donVi:'KHO BẠC NHÀ NƯỚC KHU VỰC XVIII',loai:'HẰNG NĂM',ngay:today}});
+let d;try{d=JSON.parse(localStorage.getItem(KEY))||defaults()}catch(e){d=defaults()}
+const openSt=SCHEMA.map(s=>!!s.open);
+
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?undefined:a[k],o);
+function set(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null)a[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};a=a[ks[i]]}a[ks[ks.length-1]]=v}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(n===''||n==null)?'':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const num=x=>+(x||0);
+const sum=(a,k)=>(a||[]).reduce((t,x)=>t+num(x&&x[k]),0);
+const isEmpty=o=>o==null||(typeof o==='object'?Object.values(o).every(isEmpty):String(o).trim()==='');
+const ORD=['nhất','hai','ba','tư','năm','sáu','bảy','tám','chín','mười'];
+const ordn=i=>ORD[i]||String(i+1);
+
+function calc(){
+  const t=d.tien||{},tn=d.tn||{};
+  const tnNguoi=num(tn.luong)+num(tn.kd),tnVC=num(tn.vcLuong)+num(tn.vcKd);
+  return{
+    tienTong:num(t.mat)+num(t.choVay)+num(t.traTruoc)+sum(d.tk,'soDu')+sum(d.stk,'soTien')+num(t.khacTong),
+    tnNguoi,tnVC,tnTong:tnNguoi+tnVC+num(tn.con)+num(tn.chung)};
+}
+
+/* ---------- Form ---------- */
+function fieldHTML(f,path){
+  const v=get(d,path);const cls='f'+(f.full?' full':'');
+  const cp=f.copy?`<button type="button" class="cp" data-cp="${f.copy}" data-to="${path}" title="Lấy theo người kê khai">${f.cpl||'= người kê khai'}</button>`:'';
+  let inp;
+  if(f.t==='textarea')inp=`<textarea rows="3" data-p="${path}">${esc(v)}</textarea>`;
+  else if(f.t==='select')inp=`<select data-p="${path}">${f.opts.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}</select>`;
+  else if(f.t==='money')inp=`<input data-p="${path}" data-money inputmode="numeric" placeholder="0" value="${fmt(v)}">`;
+  else inp=`<input type="${f.t}" data-p="${path}" value="${esc(v)}">`;
+  return `<div class="${cls}"><label><span>${f.l}</span>${cp}</label>${inp}</div>`;
+}
+function nodeHTML(n){
+  if(n.sub)return `<div class="sub">${n.sub}</div>`;
+  if(n.calc)return `<div class="f full"><label>${n.l}</label><input class="calc" readonly data-calc="${n.calc}"></div>`;
+  if(n.list){
+    const arr=d[n.list]||[];
+    const items=arr.map((it,i)=>`<div class="item"><div class="ih"><span>${n.item} thứ ${ordn(i)}</span><span>${i?`<button type="button" data-up="${n.list}" data-i="${i}" title="Đưa lên">↑</button> `:''}<button type="button" class="del" data-del="${n.list}" data-i="${i}">Xóa</button></span></div><div class="grid">${n.fields.map(f=>fieldHTML(f,`${n.list}.${i}.${f.k}`)).join('')}</div></div>`).join('');
+    return `<div class="list"><div class="lh">${n.label}</div>${items||'<div class="empty">Chưa có — bản in sẽ ghi "Không có".</div>'}<button type="button" class="add" data-add="${n.list}">+ Thêm ${n.item.toLowerCase()}</button></div>`;
+  }
+  return fieldHTML(n,n.k);
+}
+function renderForm(){
+  const y=$('#form').scrollTop;
+  $('#form').innerHTML=SCHEMA.map((s,i)=>`<details class="sec" data-i="${i}"${openSt[i]?' open':''}><summary>${s.t}</summary>${s.hint?`<div class="hint">${s.hint}</div>`:''}<div class="grid">${s.n.map(nodeHTML).join('')}</div></details>`).join('');
+  $('#form').scrollTop=y;updCalc();
+}
+function updCalc(){const c=calc();document.querySelectorAll('[data-calc]').forEach(e=>e.value=fmt(c[e.dataset.calc])+' đồng')}
+
+let tmr;
+function changed(){save();updCalc();clearTimeout(tmr);tmr=setTimeout(renderDoc,250)}
+
+$('#form').addEventListener('input',e=>{
+  const el=e.target,p=el.dataset.p;if(!p)return;
+  if(el.hasAttribute('data-money')){const dg=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');el.value=fmt(dg);set(d,p,dg)}
+  else set(d,p,el.value);
+  changed();
+});
+$('#form').addEventListener('toggle',e=>{const s=e.target.closest('details.sec');if(s)openSt[s.dataset.i]=s.open},true);
+$('#form').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){(d[b.dataset.add]=d[b.dataset.add]||[]).push({});renderForm();changed();
+    const items=b.parentElement.querySelectorAll('.item');const last=items[items.length-1];if(last){const i=last.querySelector('input,textarea');i&&i.focus()}}
+  else if(b.dataset.del){const it=d[b.dataset.del][b.dataset.i];if(isEmpty(it)||confirm('Xóa mục này?')){d[b.dataset.del].splice(b.dataset.i,1);renderForm();changed()}}
+  else if(b.dataset.up){const a=d[b.dataset.up],i=+b.dataset.i;[a[i-1],a[i]]=[a[i],a[i-1]];renderForm();changed()}
+  else if(b.dataset.cp){set(d,b.dataset.to,get(d,b.dataset.cp)||'');renderForm();changed()}
+});
+
+/* ---------- Bản in ---------- */
+const DOTS='<span class="dots">………………</span>';
+const v=x=>(x==null||String(x).trim()==='')?DOTS:esc(x).replace(/\n/g,'<br>');
+const fd=s=>{if(!s)return'';const[y,m,dd]=s.split('-');return `${dd}/${m}/${y}`};
+const mv=x=>(x===''||x==null)?'':fmt(x)+' đồng';
+const SP='&nbsp;&nbsp;&nbsp;';
+const dateWords=(s,cap)=>{const w=cap?'Ngày':'ngày';if(!s)return `${w} …… tháng …… năm ……`;const[y,m,dd]=s.split('-');return `${w} ${dd} tháng ${m} năm ${y}`};
+
+function doc(){
+  const o=[],c=calc(),m=d.meta||{};
+  const p=(h,cls)=>o.push(`<p${cls?` class="${cls}"`:''}>${h}</p>`);
+  const none=()=>p('Không có.');
+  const plist=(arr,numb,name,fn)=>{arr=(arr||[]).filter(x=>!isEmpty(x));if(!arr.length)return none();arr.forEach((it,i)=>{p(`${numb}.${i+1}. ${name} thứ ${ordn(i)}:`,'d-i');fn(it)})};
+  const lines=(arr,fn)=>{arr=(arr||[]).filter(x=>!isEmpty(x));arr.forEach(fn);return arr.length};
+  const oi=(it,sh)=>{p('- Thông tin khác (nếu có):');p(`+ Nguồn hình thành: ${v(it.nguon)}`);p(`+ Tình trạng quản lý, sử dụng${sh?', sở hữu':''}: ${v(it.tinhTrang)}`);p(`+ Ghi chú: ${v(it.ghiChu)}`)};
+  const person=(x,kind)=>{
+    x=x||{};
+    p(`- Họ và tên: ${v(x.hoTen)}${SP}Ngày, tháng, năm sinh: ${v(fd(x.ngaySinh))}`);
+    if(kind!=='con')p(`- Quê quán: ${v(x.queQuan)}`);
+    p(`- Nơi thường trú: ${v(x.thuongTru)}`);p(`- Nơi ở hiện nay: ${v(x.noiO)}`);
+    if(kind==='p'){p(`- Chức vụ/chức danh: ${v(x.chucVu)}${SP}Hệ số phụ cấp chức vụ: ${v(x.heSo)}`);p(`- Cơ quan, đơn vị công tác: ${v(x.coQuan)}`)}
+    if(kind==='vc'){p(`- Chức vụ/chức danh/nghề nghiệp, công việc đang làm: ${v(x.chucVu)}${SP}Hệ số phụ cấp chức vụ (nếu có): ${v(x.heSo)}`);p(`- Cơ quan, đơn vị công tác, nơi làm việc: ${v(x.coQuan)}`)}
+    p(`- ${kind==='con'?'Số định danh cá nhân/Số thẻ căn cước':'Số thẻ căn cước/Số CCCD/Số định danh cá nhân'}: ${v(x.cccd)}${SP}ngày cấp: ${v(fd(x.ngayCap))}${SP}nơi cấp: ${v(x.noiCap)}`);
+    if(kind!=='con')p(`- Số điện thoại: ${v(x.sdt)}`);
+  };
+
+  o.push(`<table class="d-hd"><tr><td style="width:42%">${esc(m.capTren)}<br><b>${esc(m.donVi)}</b><br>―――――――</td><td><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br>―――――――――――</td></tr></table>`);
+  p(`BẢN KÊ KHAI TÀI SẢN, THU NHẬP ${esc(m.loai||'')}`,'d-t');
+  p(`(${dateWords(m.ngay,true)})`,'d-c d-b');
+
+  p('I. THÔNG TIN CHUNG','d-h');
+  p('1. Người kê khai tài sản, thu nhập');person(d.p,'p');
+  p('2. Vợ hoặc chồng của người kê khai tài sản, thu nhập');isEmpty(d.vc)?none():person(d.vc,'vc');
+  p('3. Con chưa thành niên (con đẻ, con nuôi theo quy định của pháp luật)');
+  plist(d.con,'3','Con',x=>person(x,'con'));
+
+  p('II. THÔNG TIN MÔ TẢ VỀ TÀI SẢN','d-h');
+  p('1. Quyền sử dụng đất:');
+  p('1.1. Đất ở:');plist(d.datO,'1.1','Thửa',x=>{p(`- Địa chỉ: ${v(x.diaChi)}`);p(`- Diện tích: ${v(x.dienTich)}`);p(`- Giá trị: ${v(mv(x.giaTri))}`);p(`- Giấy chứng nhận quyền sử dụng: ${v(x.gcn)}`);oi(x)});
+  p('1.2. Các loại đất khác:');plist(d.datKhac,'1.2','Thửa',x=>{p(`- Loại đất: ${v(x.loai)}${SP}Địa chỉ: ${v(x.diaChi)}`);p(`- Diện tích: ${v(x.dienTich)}`);p(`- Giá trị: ${v(mv(x.giaTri))}`);p(`- Giấy chứng nhận quyền sử dụng: ${v(x.gcn)}`);oi(x)});
+  p('2. Nhà ở, công trình xây dựng:');
+  p('2.1. Nhà ở:');plist(d.nha,'2.1','Nhà',x=>{p(`- Địa chỉ: ${v(x.diaChi)}`);p(`- Loại nhà: ${v(x.loai)}`);p(`- Diện tích sử dụng: ${v(x.dienTich)}`);p(`- Giá trị: ${v(mv(x.giaTri))}`);p(`- Giấy chứng nhận quyền sở hữu: ${v(x.gcn)}`);oi(x,1)});
+  p('2.2. Công trình xây dựng khác:');plist(d.ct,'2.2','Công trình',x=>{p(`- Tên công trình: ${v(x.ten)}${SP}Địa chỉ: ${v(x.diaChi)}`);p(`- Diện tích: ${v(x.dienTich)}`);p(`- Giá trị: ${v(mv(x.giaTri))}`);p(`- Giấy chứng nhận quyền sở hữu: ${v(x.gcn)}`);oi(x,1)});
+  p('3. Tài sản khác gắn liền với đất:');
+  p('3.1. Cây lâu năm:');if(!lines(d.cay,x=>{p(`- Loại cây: ${v(x.loai)}${SP}Số lượng: ${v(x.soLuong)}${SP}Giá trị: ${v(mv(x.giaTri))}`);oi(x,1)}))none();
+  p('3.2. Rừng sản xuất:');if(!lines(d.rung,x=>{p(`- Loại rừng: ${v(x.loai)}${SP}Diện tích: ${v(x.dienTich)}${SP}Giá trị: ${v(mv(x.giaTri))}`);oi(x,1)}))none();
+  p('3.3. Vật kiến trúc khác gắn liền với đất:');
+  if(lines(d.vkt,x=>p(`- Tên gọi: ${v(x.ten)}${SP}Số lượng: ${v(x.soLuong)}${SP}Đơn vị: ${v(x.donVi)}${SP}Giá trị: ${v(mv(x.giaTri))}`)))oi(d.vktTT||{},1);else none();
+  p('4. Vàng, kim cương, bạch kim và các kim loại quý, đá quý khác.');
+  plist(d.kl,'4','Tài sản',x=>{p(`- Tên tài sản: ${v(x.ten)}${SP}Số lượng, đơn vị tính: ${v(x.soLuong)}${SP}Tổng giá trị: ${v(mv(x.giaTri))}`);oi(x,1)});
+
+  const t=d.tien||{};
+  p(`5. Tiền (tiền Việt Nam, ngoại tệ): ghi tổng số tiền tại thời điểm kê khai bao gồm tiền mặt, tiền cho vay, tiền trả trước, tiền gửi cá nhân, tổ chức trong nước, tổ chức nước ngoài tại Việt Nam: <b>${mv(c.tienTong)}</b>`);
+  p(`5.1. Tiền mặt: ${v(mv(t.mat))}${SP}Tình trạng quản lý, sử dụng: ${v(t.matTT)}`);
+  p(`5.2. Tiền cho vay: ${v(mv(t.choVay))}${SP}Tài liệu minh chứng (nếu có): ${v(t.choVayMC)}`);
+  p(`5.3. Tiền trả trước: ${v(mv(t.traTruoc))}${SP}Tài liệu minh chứng (nếu có): ${v(t.traTruocMC)}`);
+  p('5.4. Tiền gửi cá nhân hoặc tổ chức trong nước, tổ chức nước ngoài tại Việt Nam');
+  let n54=lines(d.tk,x=>p(`- Số tài khoản thanh toán: ${v(x.so)}${SP}Tại đơn vị, tổ chức: ${v(x.toChuc)}${SP}Số dư tại thời điểm kê khai: ${v(mv(x.soDu))}`));
+  n54+=lines(d.stk,x=>p(`- Số tài khoản/số sổ tiết kiệm: ${v(x.so)}${SP}Tại đơn vị, tổ chức: ${v(x.toChuc)}${SP}Số tiền: ${v(mv(x.soTien))}`));
+  if(!isEmpty([t.khacLoai,t.khacTong,t.khacMC])){n54++;p(`- Các loại tiền gửi khác: ${v(t.khacLoai)}${SP}Tổng số tiền: ${v(mv(t.khacTong))}${SP}Tài liệu minh chứng (nếu có): ${v(t.khacMC)}`)}
+  if(!n54)none();
+
+  p('6. Cổ phiếu, trái phiếu, vốn góp, các loại giấy tờ có giá khác:');
+  p('6.1. Cổ phiếu:');if(!lines(d.cp,x=>p(`- Tên cổ phiếu: ${v(x.ten)}${SP}Số lượng: ${v(x.soLuong)}${SP}Giá trị: ${v(mv(x.giaTri))}`)))none();
+  p('6.2. Trái phiếu:');if(!lines(d.tp,x=>p(`- Tên trái phiếu: ${v(x.ten)}${SP}Số lượng: ${v(x.soLuong)}${SP}Giá trị: ${v(mv(x.giaTri))}`)))none();
+  p('6.3. Vốn góp:');if(!lines(d.vg,x=>{p(`- Hình thức, loại vốn góp: ${v(x.hinhThuc)}${SP}Giá trị: ${v(mv(x.giaTri))}`);p(`- Tài liệu minh chứng (nếu có): ${v(x.mc)}`)}))none();
+  p('6.4. Các loại giấy tờ có giá khác:');if(!lines(d.gtcg,x=>{p(`- Tên giấy tờ có giá: ${v(x.ten)}${SP}Giá trị: ${v(mv(x.giaTri))}`);p(`- Tài liệu minh chứng (nếu có): ${v(x.mc)}`)}))none();
+
+  p('7. Tài sản khác:');
+  p('7.1. Tài sản theo quy định của pháp luật phải đăng ký sử dụng và được cấp giấy đăng ký (tàu bay, tàu thủy, thuyền, máy ủi, máy xúc, ô tô, mô tô, xe gắn máy...)');
+  if(!lines(d.dk,x=>{p(`- Tên tài sản: ${v(x.ten)}${SP}Số đăng ký: ${v(x.soDK)}`);p(`Giá trị: ${v(mv(x.giaTri))}${SP}Thông tin khác (nếu có): ${v(x.khac)}`,'d-ind')}))none();
+  p('7.2. Tài sản khác như tài sản số, tài sản đấu giá <i>(biển số xe, sim điện thoại,...)</i>, quyền sở hữu trí tuệ, đồ mỹ nghệ, đồ thờ cúng, bàn ghế, cây cảnh, tranh, ảnh, cổ vật, ...:');
+  if(!lines(d.tsk,x=>{p(`- Loại tài sản: ${v(x.loai)}${SP}Số lượng, giá trị: ${v(x.slgt)}`);p(`- Thông tin khác (nếu có): ${v(x.khac)}${SP}Tài liệu minh chứng (nếu có): ${v(x.mc)}`)}))none();
+  p(`8. Tài sản ở nước ngoài: ${d.nuocNgoai&&d.nuocNgoai.trim()?v(d.nuocNgoai):'Không có.'}`);
+  p('9. Tài khoản ở nước ngoài:');
+  if(!lines(d.tknn,x=>{p(`- Tên chủ tài khoản: ${v(x.chu)}${SP}Số tài khoản: ${v(x.so)}`);p(`- Tên ngân hàng, chi nhánh ngân hàng, tổ chức nơi mở tài khoản: ${v(x.nh)}`)}))none();
+
+  const tn=d.tn||{};
+  p('10. Tổng thu nhập giữa hai lần kê khai, gồm thu nhập bằng tiền; bằng tài sản hoặc hiện vật có giá trị (ước tính hoặc giá niêm yết):');
+  p(`- Thu nhập của người kê khai: ${mv(c.tnNguoi)}, gồm:`);
+  p(`+ Thu nhập từ lương, phụ cấp, trợ cấp: ${v(mv(tn.luong))}`);
+  p(`+ Thu nhập từ kinh doanh hoặc từ nguồn khác (nếu có): ${v(mv(tn.kd))}`);
+  p(`- Thu nhập của vợ/chồng người kê khai: ${mv(c.tnVC)}, gồm:`);
+  p(`+ Thu nhập từ lương, phụ cấp, trợ cấp, tiền công: ${v(mv(tn.vcLuong))}`);
+  p(`+ Thu nhập từ kinh doanh hoặc từ nguồn khác (nếu có): ${v(mv(tn.vcKd))}`);
+  p(`- Thu nhập của con chưa thành niên: ${v(mv(tn.con))}`);
+  p(`- Các khoản thu nhập chung: ${v(mv(tn.chung))}`);
+  p(`- Tổng thu nhập giữa hai lần kê khai: <b>${mv(c.tnTong)}</b>`);
+  p('11. Các khoản nợ có giá trị từ 150 triệu đồng trở lên: kê khai các khoản nợ bằng tiền, bằng hiện vật, ... của tổ chức, cá nhân; ghi rõ số lượng, chủng loại, giá trị; tài liệu minh chứng (nếu có).');
+  if(!lines(d.no,x=>p(`- ${v(x.noiDung)}${SP}Giá trị: ${v(mv(x.giaTri))}${SP}Tài liệu minh chứng (nếu có): ${v(x.mc)}`)))none();
+
+  p('III. BIẾN ĐỘNG TÀI SẢN, THU NHẬP; GIẢI TRÌNH BIẾN ĐỘNG TÀI SẢN, THU NHẬP <i style="font-weight:normal">(nếu là kê khai tài sản, thu nhập lần đầu thì không phải kê khai):</i>','d-h');
+  if(m.loai==='LẦN ĐẦU'&&isEmpty(d.tang)&&isEmpty(d.giam))p('Kê khai lần đầu, không phải kê khai.');
+  else{
+    p('1. Tài sản, thu nhập tăng:');
+    plist(d.tang,'1','Tài sản, thu nhập tăng',x=>{p(`${v(x.noiDung)}`);p(`- Giải trình nguồn gốc tài sản, thu nhập tăng thêm: ${v(x.giaiTrinh)}`);p(`- Tài liệu minh chứng (nếu có): ${v(x.mc)}`)});
+    p('2. Tài sản, thu nhập giảm:');
+    plist(d.giam,'2','Tài sản, thu nhập giảm',x=>{p(`${v(x.noiDung)}`);p(`- Ghi nguyên nhân tài sản, thu nhập giảm: ${v(x.nguyenNhan)}`);p(`- Tài liệu minh chứng (nếu có): ${v(x.mc)}`)});
+  }
+  p('IV. NỘI DUNG THAY ĐỔI, BỔ SUNG, ĐIỀU CHỈNH','d-h');
+  p('<b>1. Nội dung thay đổi, bổ sung, điều chỉnh về thông tin chung (nếu có)</b>');
+  p(d.iv1&&d.iv1.trim()?v(d.iv1):'Không có.');
+  p('<b>2. Nội dung thay đổi, bổ sung, điều chỉnh về kê khai tài sản, thu nhập (nếu có)</b>');
+  p(d.iv2&&d.iv2.trim()?v(d.iv2):'Không có.');
+
+  const k=d.ky||{},pp=d.p||{};
+  o.push(`<br><table class="d-sig"><tr>
+<td style="width:50%"><i>${esc(k.noiNhan)||'……'}, ${dateWords(k.ngayNhan)}</i><br><b>NGƯỜI NHẬN BẢN KÊ KHAI</b><br><i>(Ký, ghi rõ họ tên, chức vụ/chức danh)</i><br><br><br><br><br><b>${esc(k.nguoiNhan)}</b><br>${esc(k.cvNhan)}</td>
+<td><i>${esc(m.noiKy)||'……'}, ${dateWords(m.ngay)}</i><br><b>NGƯỜI KÊ KHAI TÀI SẢN</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><br><b>${esc(pp.hoTen)}</b></td></tr></table>`);
+  return o.join('\n');
+}
+function renderDoc(){$('#doc').innerHTML=doc()}
+
+/* ---------- Nút chức năng ---------- */
+const toast=msg=>{const t=$('#toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
+const fname=()=>'KeKhai_'+((d.p&&d.p.hoTen)||'TaiSan').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/\W+/g,'_')+'_'+((d.meta&&d.meta.ngay)||today).slice(0,4);
+function download(content,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+$('#bPrint').onclick=()=>{renderDoc();window.print()};
+$('#bWord').onclick=()=>{
+  renderDoc();
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Bản kê khai</title>
+<style>@page WordSection1{size:21cm 29.7cm;margin:2cm 2cm 2cm 3cm}div.WordSection1{page:WordSection1}body{font-family:"Times New Roman";font-size:13pt}p{margin:0 0 3pt;text-align:justify}${$('#docCss').textContent}.dots{color:#000}</style></head>
+<body><div class="WordSection1 doc">${doc()}</div></body></html>`;
+  download('﻿'+html,fname()+'.doc','application/msword');toast('Đã tải file Word');
+};
+$('#bSave').onclick=()=>{download(JSON.stringify(d,null,1),fname()+'.json','application/json');toast('Đã xuất dữ liệu (.json)')};
+$('#fImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{d=JSON.parse(r.result);save();renderForm();renderDoc();toast('Đã nhập dữ liệu — nhớ sửa lại ngày kê khai')}catch(err){alert('File không hợp lệ')}};r.readAsText(f);e.target.value=''};
+$('#bClear').onclick=()=>{if(confirm('Xóa toàn bộ dữ liệu đã nhập? (Nên "Xuất dữ liệu" để lưu trước)')){d=defaults();save();renderForm();renderDoc()}};
+$('#tabF').onclick=()=>{document.body.classList.remove('show-pv');$('#tabF').classList.add('on');$('#tabP').classList.remove('on')};
+$('#tabP').onclick=()=>{renderDoc();document.body.classList.add('show-pv');$('#tabP').classList.add('on');$('#tabF').classList.remove('on');scrollTo(0,0)};
+
+renderForm();renderDoc();
+})();
+</script>
+</body>
+</html>
