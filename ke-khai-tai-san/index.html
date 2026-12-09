@@ -5,57 +5,92 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kê khai tài sản, thu nhập</title>
 <style>
-:root{--b:#1d4e89;--bg:#eef1f5;--bd:#cfd7e1;--mut:#55606d}
+:root{--b:#2b59c3;--bd:#d6deea;--mut:#5b6677;--c:#2b59c3;--ct:#eef3ff}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#1b1f24}
-.bar{position:sticky;top:0;z-index:20;background:var(--b);color:#fff;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px}
-.bar h1{font-size:15px;margin:0 auto 0 0;font-weight:600}
-.bar button,.bar label.btn{background:#fff;color:var(--b);border:0;border-radius:6px;padding:6px 10px;font:inherit;font-weight:600;cursor:pointer}
-.bar .ghost{background:transparent;color:#fff;border:1px solid #ffffff88}
+body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#1b1f24;
+ background:linear-gradient(135deg,#e8f0ff 0%,#f6ecff 45%,#e6fbf3 100%) fixed}
+.bar{position:sticky;top:0;z-index:20;color:#fff;display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:9px 14px;
+ background:linear-gradient(90deg,#c62828 0%,#d84315 18%,#2b59c3 55%,#00897b 100%);box-shadow:0 3px 12px rgba(43,89,195,.35)}
+.bar h1{font-size:16px;margin:0 auto 0 0;font-weight:700;display:flex;align-items:center;gap:8px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.bar h1 .logo{background:#ffd54f;color:#b71c1c;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:16px;box-shadow:0 0 0 3px #ffffff55}
+.bar h1 small{font-weight:500;font-size:11px;background:#ffffff33;padding:2px 8px;border-radius:20px}
+.bar button,.bar label.btn{border:0;border-radius:20px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;color:#fff;
+ box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .12s,filter .12s}
+.bar button:hover,.bar label.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+#bPrint{background:linear-gradient(135deg,#43a047,#1b5e20)}
+#bWord{background:linear-gradient(135deg,#42a5f5,#1565c0)}
+#bSave{background:linear-gradient(135deg,#ffb300,#ef6c00)}
+.bar label.btn{background:linear-gradient(135deg,#ab47bc,#6a1b9a)}
+#bClear{background:#ffffff26;border:1px solid #ffffff88}
 .tabs{display:none}
-main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.15fr);gap:12px;padding:12px;height:calc(100vh - 50px)}
+.tabs button{background:#ffffff33!important}
+main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1.15fr);gap:14px;padding:14px;height:calc(100vh - 52px)}
 #form,#pv{overflow:auto;padding-bottom:40px}
-details.sec{background:#fff;border:1px solid var(--bd);border-radius:8px;margin-bottom:8px}
-details.sec>summary{padding:10px 12px;font-weight:600;cursor:pointer;color:var(--b)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:4px 12px 12px}
-.f{display:flex;flex-direction:column;gap:2px;min-width:0}
+#pv{background:repeating-linear-gradient(45deg,#dfe6f2 0 12px,#e8edf6 12px 24px);border-radius:12px;padding:14px}
+.pvh{text-align:center;margin:0 0 10px}
+.pvh span{background:#fff;color:#2b59c3;font-weight:700;font-size:12px;padding:4px 12px;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.prog{background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(43,89,195,.12);font-size:13px;font-weight:600;color:#33415c}
+.prog .tr{height:10px;background:#e6ebf3;border-radius:10px;overflow:hidden;margin-top:6px}
+.prog .tr i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef5350,#ffb300,#66bb6a);transition:width .4s}
+details.sec{background:#fff;border:1px solid var(--bd);border-left:6px solid var(--c);border-radius:12px;margin-bottom:10px;
+ box-shadow:0 2px 8px rgba(30,50,90,.08);transition:box-shadow .2s;overflow:hidden}
+details.sec:hover{box-shadow:0 4px 16px rgba(30,50,90,.14)}
+details.sec>summary{padding:10px 12px;font-weight:700;cursor:pointer;color:var(--c);list-style:none;display:flex;align-items:center;gap:10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec[open]>summary{background:linear-gradient(90deg,var(--ct),#fff)}
+summary .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--c);font-size:17px;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+summary .tt{flex:1}
+summary .cnt{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:#eef0f3;color:#8a94a3}
+summary .cnt.ok{background:var(--c);color:#fff}
+summary .ar{color:var(--c);transition:transform .2s;font-size:12px}
+details[open]>summary .ar{transform:rotate(90deg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:8px 14px 14px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}
 .full{grid-column:1/-1}
-.f label{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:6px}
-input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;width:100%;background:#fff}
-input:focus,select:focus,textarea:focus{outline:2px solid #7fa7d9;border-color:#7fa7d9}
-input[data-money]{text-align:right}
-.calc{background:#eaf2fb;font-weight:700;text-align:right}
-.sub{grid-column:1/-1;font-weight:600;margin-top:6px;border-bottom:1px solid #e3e7ec;padding-bottom:2px}
+.f label{font-size:12px;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;gap:6px}
+input,select,textarea{font:inherit;padding:7px 9px;border:1.5px solid var(--bd);border-radius:8px;width:100%;background:#fbfcfe;transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--c);background:#fff;box-shadow:0 0 0 3px var(--ct)}
+input.filled,textarea.filled{background:#fff;border-color:#b8d8bf}
+input[data-money]{text-align:right;font-weight:600;color:#1b5e20}
+.calc{background:linear-gradient(90deg,#fff8e1,#ffecb3)!important;border-color:#ffca28!important;font-weight:800;text-align:right;color:#bf360c;font-size:15px}
+.sub{grid-column:1/-1;font-weight:700;margin-top:6px;color:var(--c);border-bottom:2px dotted var(--ct);padding-bottom:3px}
 .list{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
-.list>.lh{font-weight:600}
-.item{border:1px dashed #aebbcb;border-radius:8px;padding:8px;background:#f8fafc}
+.list>.lh{font-weight:700;color:#33415c;display:flex;align-items:center;gap:6px}
+.list>.lh::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.item{border:1.5px solid var(--ct);border-radius:10px;padding:10px;background:linear-gradient(180deg,var(--ct),#fff 60px)}
 .item .grid{padding:0}
-.ih{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px;font-size:13px}
-.item button,.add,.cp{font:inherit;font-size:12px;border-radius:5px;cursor:pointer;padding:3px 8px;border:1px solid var(--bd);background:#fff}
-.add{align-self:flex-start;border-color:var(--b);color:var(--b);font-weight:600;padding:5px 10px}
-.del{color:#b42318;border-color:#f1b5ae!important}
-.cp{padding:0 6px;font-size:11px;color:var(--b)}
-.empty{color:var(--mut);font-style:italic;font-size:13px}
-.hint{font-size:12px;color:var(--mut);padding:0 12px 10px}
-.page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:20mm 20mm 20mm 30mm;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.ih{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px;font-size:13px;color:var(--c)}
+.ih>span:first-child{background:#fff;padding:2px 10px;border-radius:20px;border:1px solid var(--c)}
+.item button,.add,.cp{font:inherit;font-size:12px;border-radius:20px;cursor:pointer;padding:3px 10px;border:1px solid var(--bd);background:#fff}
+.add{align-self:flex-start;border:0;color:#fff;background:var(--c);font-weight:700;padding:6px 14px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.add:hover{filter:brightness(1.1)}
+.del{color:#fff!important;background:#e53935!important;border-color:#e53935!important}
+.cp{padding:0 8px;font-size:11px;color:var(--c);border-color:var(--c);background:var(--ct)}
+.empty{color:var(--mut);font-style:italic;font-size:13px;background:#f7f8fa;border-radius:8px;padding:6px 10px}
+.hint{font-size:12px;color:#8d5a00;background:#fff8e1;border-left:3px solid #ffb300;margin:8px 14px 0;padding:6px 10px;border-radius:6px}
+.page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:20mm 20mm 20mm 30mm;box-shadow:0 6px 24px rgba(0,0,0,.2);border-radius:2px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:8px 14px;border-radius:6px;opacity:0;transition:.3s;pointer-events:none}
 #toast.on{opacity:1}
 @media(max-width:900px){
   main{grid-template-columns:1fr;height:auto}
-  #form,#pv{overflow:visible}
+  #pv{padding:6px}
+  table.d-hd td{white-space:normal!important}
+  #form,#pv,#form-wrap{overflow:visible!important}
   .tabs{display:flex;gap:4px;width:100%}
   .tabs button{flex:1}
   .tabs button.on{background:#ffd666}
   body:not(.show-pv) #pv{display:none}
-  body.show-pv #form{display:none}
+  body.show-pv #form-wrap{display:none}
   .page{width:auto;min-height:0;padding:14px}
   .grid{grid-template-columns:1fr}
 }
 @media print{
-  .bar,#form,#toast{display:none!important}
+  .bar,#form-wrap,#toast{display:none!important}
   body{background:#fff}
   main{display:block;padding:0;height:auto}
-  #pv{display:block!important;overflow:visible}
+  #pv{display:block!important;overflow:visible;background:none;padding:0}
+  .pvh{display:none}
+  .page{zoom:1!important}
   .page{box-shadow:none;width:auto;min-height:0;padding:0;margin:0}
   .dots{color:#000!important}
   @page{size:A4;margin:20mm 20mm 20mm 30mm}
@@ -78,17 +113,17 @@ table.d-hd td{font-size:12pt;white-space:nowrap}
 </head>
 <body>
 <div class="bar">
-  <h1>Kê khai tài sản, thu nhập (mẫu NĐ 164)</h1>
+  <h1><span class="logo">★</span>Kê khai tài sản, thu nhập <small>Mẫu NĐ 164</small></h1>
   <div class="tabs"><button id="tabF" class="on">Nhập liệu</button><button id="tabP">Xem bản in</button></div>
-  <button id="bPrint">In / Lưu PDF</button>
-  <button id="bWord">Tải Word</button>
-  <button id="bSave" class="ghost">Xuất dữ liệu</button>
-  <label class="btn ghost" style="background:transparent;color:#fff;border:1px solid #ffffff88">Nhập dữ liệu<input id="fImp" type="file" accept=".json" hidden></label>
-  <button id="bClear" class="ghost">Xóa hết</button>
+  <button id="bPrint">🖨️ In / Lưu PDF</button>
+  <button id="bWord">📄 Tải Word</button>
+  <button id="bSave">💾 Xuất dữ liệu</button>
+  <label class="btn">📂 Nhập dữ liệu<input id="fImp" type="file" accept=".json" hidden></label>
+  <button id="bClear">🗑️ Xóa hết</button>
 </div>
 <main>
-  <section id="form"></section>
-  <section id="pv"><div class="page"><div id="doc" class="doc"></div></div></section>
+  <section id="form-wrap" style="min-width:0;overflow:auto"><div class="prog"><span id="progT"></span><div class="tr"><i id="progB"></i></div></div><section id="form"></section></section>
+  <section id="pv"><div class="pvh"><span>👁️ BẢN XEM TRƯỚC — cập nhật tự động</span></div><div class="page"><div id="doc" class="doc"></div></div></section>
 </main>
 <div id="toast"></div>
 
@@ -226,13 +261,23 @@ function nodeHTML(n){
 }
 function renderForm(){
   const y=$('#form').scrollTop;
-  $('#form').innerHTML=SCHEMA.map((s,i)=>`<details class="sec" data-i="${i}"${openSt[i]?' open':''}><summary>${s.t}</summary>${s.hint?`<div class="hint">${s.hint}</div>`:''}<div class="grid">${s.n.map(nodeHTML).join('')}</div></details>`).join('');
-  $('#form').scrollTop=y;updCalc();
+  $('#form').innerHTML=SCHEMA.map((s,i)=>`<details class="sec" data-i="${i}"${openSt[i]?' open':''} style="--c:${THEME[i%THEME.length][0]};--ct:${THEME[i%THEME.length][1]}"><summary><span class="ic">${ICONS[i]||'📌'}</span><span class="tt">${s.t}</span><span class="cnt"></span><span class="ar">▶</span></summary>${s.hint?`<div class="hint">${s.hint}</div>`:''}<div class="grid">${s.n.map(nodeHTML).join('')}</div></details>`).join('');
+  $('#form').scrollTop=y;updCalc();updCount();
 }
+const ICONS=['📋','👤','💑','👶','🗺️','🏠','🌳','💎','💰','📈','🚗','🌏','💵','🧾','🔄','✏️','✍️'];
+const THEME=[['#2b59c3','#e8efff'],['#00897b','#e0f5f1'],['#d81b60','#fde7ef'],['#f57c00','#fff1e0'],['#558b2f','#eef6e4'],['#6d4c41','#f4ece8'],['#2e7d32','#e6f4e7'],['#c2185b','#fce4ef'],['#f9a825','#fff8dc'],['#5e35b1','#eee8fa'],['#0277bd','#e1f2fb'],['#00838f','#e0f5f7'],['#43a047','#e8f5e9'],['#e53935','#fdeaea'],['#8e24aa','#f6e8fa'],['#3949ab','#e9ebf8'],['#455a64','#eceff1']];
+function updCount(){let tot=0,fil=0;
+  document.querySelectorAll('details.sec').forEach(sec=>{const ins=[...sec.querySelectorAll('input[data-p],textarea[data-p]')];
+    const n=ins.filter(e=>{const f=e.value.trim()!=='';e.classList.toggle('filled',f);return f}).length;
+    const b=sec.querySelector('.cnt');b.textContent=n?`✓ ${n} ô`:'trống';b.classList.toggle('ok',!!n);
+    if(sec.dataset.i<4){tot+=ins.length;fil+=n}});
+  const pct=Math.round(fil/Math.max(tot,1)*100);
+  $('#progT').textContent=`📊 Thông tin chung đã nhập: ${pct}% — Tổng tiền: ${fmt(calc().tienTong)} đ — Tổng thu nhập: ${fmt(calc().tnTong)} đ`;
+  $('#progB').style.width=pct+'%';}
 function updCalc(){const c=calc();document.querySelectorAll('[data-calc]').forEach(e=>e.value=fmt(c[e.dataset.calc])+' đồng')}
 
 let tmr;
-function changed(){save();updCalc();clearTimeout(tmr);tmr=setTimeout(renderDoc,250)}
+function changed(){save();updCalc();updCount();clearTimeout(tmr);tmr=setTimeout(renderDoc,250)}
 
 $('#form').addEventListener('input',e=>{
   const el=e.target,p=el.dataset.p;if(!p)return;
@@ -361,7 +406,9 @@ function doc(){
 <td><i>${esc(m.noiKy)||'……'}, ${dateWords(m.ngay)}</i><br><b>NGƯỜI KÊ KHAI TÀI SẢN</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><br><b>${esc(pp.hoTen)}</b></td></tr></table>`);
   return o.join('\n');
 }
-function renderDoc(){$('#doc').innerHTML=doc()}
+function renderDoc(){$('#doc').innerHTML=doc();fitPage()}
+function fitPage(){const pg=$('.page');if(innerWidth<=900){pg.style.zoom='';return}pg.style.zoom=1;const z=Math.min(1,($('#pv').clientWidth-30)/pg.offsetWidth);pg.style.zoom=z}
+addEventListener('resize',fitPage);
 
 /* ---------- Nút chức năng ---------- */
 const toast=msg=>{const t=$('#toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)};
