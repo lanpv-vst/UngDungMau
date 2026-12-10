@@ -3,11 +3,11 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="theme-color" content="#6d4325">
+<meta name="theme-color" content="#1565c0">
 <style>
 :root{
-  --pri:#6d4325; --pri-d:#4e2f19; --acc:#c8962e; --bg:#f5f1ec; --card:#fff; --text:#2a211b; --muted:#7a6e66; --line:#e8e1da;
-  --ok:#2e7d32; --ok-bg:#e8f5e9; --bad:#c62828; --bad-bg:#fdecea; --warn:#b26a00; --warn-bg:#fff4e0; --chip:#f1e7dc;
+  --pri:#1565c0; --pri-d:#0d47a1; --acc:#f57c00; --bg:#f2f4f8; --card:#fff; --text:#1c2430; --muted:#6b7280; --line:#e3e6ec;
+  --ok:#2e7d32; --ok-bg:#e8f5e9; --bad:#c62828; --bad-bg:#fdecea; --warn:#b26a00; --warn-bg:#fff4e0; --chip:#e6eefb;
   --nav-h:62px; --top-h:56px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -34,7 +34,7 @@ main{padding:calc(var(--top-h) + 10px) 0 calc(var(--nav-h) + 90px)}
 .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .chip b{font-weight:600}
 .card{background:var(--card);margin:0 12px 8px;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.card:active{background:#faf5ef}
+.card:active{background:#eef3fb}
 .av{width:42px;height:42px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:13px;background:var(--pri)}
 .card .mid{flex:1;min-width:0}
 .card .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -58,9 +58,9 @@ main{padding:calc(var(--top-h) + 10px) 0 calc(var(--nav-h) + 90px)}
 .tb{background:#fff;border-radius:14px;padding:12px 8px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);text-align:center}
 .tb b{font-size:15px}
 .tb small{font-size:12px;color:var(--muted)}
-.tb.busy{background:var(--pri);border:2px solid var(--pri);color:#fff}
-.tb.busy small{color:#f3dfc8}
-.tb.busy .amt{font-weight:700;font-size:14px;color:#ffe3a3}
+.tb.busy{background:linear-gradient(135deg,#1e88e5,#1565c0);border:2px solid #1565c0;color:#fff;box-shadow:0 3px 8px rgba(21,101,192,.35)}
+.tb.busy small{color:#d6e6fb}
+.tb.busy .amt{font-weight:700;font-size:14px;color:#fff59d}
 .tb:active{transform:scale(.97)}
 /* Thanh dưới */
 .nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);background:#fff;display:flex;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
@@ -73,15 +73,19 @@ main{padding:calc(var(--top-h) + 10px) 0 calc(var(--nav-h) + 90px)}
 /* Menu */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:none}
 .scrim.on{display:block}
-.drawer{position:fixed;top:0;bottom:0;left:0;width:82%;max-width:320px;background:#fff;z-index:31;transform:translateX(-105%);transition:transform .2s;display:flex;flex-direction:column;overflow-y:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:84%;max-width:360px;background:#f3f4fb;z-index:31;transform:translateX(-105%);transition:transform .2s;display:flex;flex-direction:column;overflow-y:auto;box-shadow:4px 0 16px rgba(0,0,0,.2)}
 .drawer.on{transform:none}
-.drawer .hd{background:var(--pri);color:#fff;padding:22px 16px}
-.drawer .hd b{font-size:18px;display:block}
-.drawer .hd span{font-size:12px;opacity:.9}
-.drawer button.it{display:flex;align-items:center;gap:16px;padding:14px 18px;width:100%;text-align:left}
-.drawer button.it:active{background:var(--chip)}
-.drawer button.it svg{width:22px;height:22px;fill:var(--muted)}
-.drawer .note{font-size:12px;color:var(--muted);padding:12px 18px;border-top:1px solid var(--line);margin-top:auto}
+.drawer .hd{background:linear-gradient(120deg,#e53935 0%,#8e24aa 35%,#3949ab 70%,#00897b 100%);color:#fff;padding:22px 16px 20px;border-radius:0 0 26px 0;display:flex;align-items:center;gap:14px;margin-bottom:14px;flex:none}
+.drawer .hd .logo{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#ffe082,#ffb300);border:4px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+.drawer .hd b{font-size:20px;display:block;line-height:1.2}
+.drawer .hd span{font-size:13px;opacity:.92}
+.drawer button.it{--c:#1565c0;--c2:#42a5f5;display:flex;align-items:center;gap:14px;margin:0 12px 12px;padding:12px 14px 12px 12px;width:calc(100% - 24px);text-align:left;background:#fff;border-radius:16px;border-left:5px solid var(--c);box-shadow:0 2px 6px rgba(0,0,0,.08);color:var(--c);font-weight:600;font-size:16px}
+.drawer button.it:active{transform:scale(.98)}
+.drawer button.it .ic{width:46px;height:46px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--c2),var(--c));box-shadow:0 2px 5px rgba(0,0,0,.18)}
+.drawer button.it .ic svg{width:24px;height:24px;fill:#fff}
+.drawer button.it .tx{flex:1}
+.drawer button.it::after{content:'';border-left:12px solid var(--c);border-top:8px solid transparent;border-bottom:8px solid transparent;flex:none}
+.drawer .note{font-size:12px;color:var(--muted);padding:8px 18px 18px;margin-top:auto}
 /* Trang chồng */
 .sheet{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s}
 .sheet.on{transform:none}
@@ -118,7 +122,7 @@ main{padding:calc(var(--top-h) + 10px) 0 calc(var(--nav-h) + 90px)}
 /* Màn hình bán */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 12px}
 .pi{position:relative;background:#fff;border-radius:12px;padding:10px 10px 8px;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.08);min-height:84px;display:flex;flex-direction:column;justify-content:space-between;border-left:4px solid var(--line)}
-.pi:active{background:#faf5ef}
+.pi:active{background:#eef3fb}
 .pi .n{font-size:14px;font-weight:500;line-height:1.25}
 .pi .p{font-size:14px;font-weight:700;color:var(--pri);margin-top:6px;font-variant-numeric:tabular-nums}
 .pi .st{font-size:11px;color:var(--muted)}
@@ -136,7 +140,7 @@ main{padding:calc(var(--top-h) + 10px) 0 calc(var(--nav-h) + 90px)}
 .qty input{width:44px;text-align:center;border:0;background:none;font-size:16px;font-weight:600;outline:0}
 .ln .tt{font-weight:700;font-variant-numeric:tabular-nums}
 .ln .tools{display:flex;gap:4px}
-.ln .tools button{font-size:12px;color:var(--pri);padding:6px 8px;border-radius:12px;background:#faf5ef}
+.ln .tools button{font-size:12px;color:var(--pri);padding:6px 8px;border-radius:12px;background:#eef3fb}
 .ln .tools button.x{color:var(--bad);background:var(--bad-bg)}
 .sumbar{display:flex;align-items:center;gap:10px}
 .sumbar .tot{flex:1;line-height:1.2;min-width:0}
@@ -223,14 +227,19 @@ table.t tr:last-child td{border-bottom:0}
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
-  <div class="hd"><b id="dShop">Quản lý bán hàng</b><span id="dFile">Bản dùng thử</span></div>
-  <button class="it" data-go="nhap"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Nhập hàng</button>
-  <button class="it" data-go="addsp"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>Thêm mặt hàng</button>
-  <button class="it" data-go="cfg"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.7a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.7a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Thông tin cửa hàng</button>
-  <button class="it" data-go="sheet"><svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM9 17H6v-3h3v3zm0-5H6V9h3v3zm9 5h-7v-3h7v3zm0-5h-7V9h7v3z"/></svg>Mở file Google Sheet</button>
-  <button class="it" data-go="sync"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.2 9l1.5 1.5A8 8 0 0 0 12 4zm-5.2 3.5L5.3 6A8 8 0 0 0 12 20v3l4-4-4-4v3a6 6 0 0 1-5.2-9z"/></svg>Đồng bộ</button>
-  <button class="it" data-go="reset"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.9l-1.4 1.4A9 9 0 1 0 13 3z"/></svg>Tạo lại dữ liệu mẫu</button>
-  <div class="note">Bản demo: dữ liệu là số liệu mẫu, lưu trong Google Sheet của chủ ứng dụng.</div>
+  <div class="hd"><div class="logo">🏪</div><div><b id="dShop">Quản lý bán hàng</b><span id="dFile">Bản dùng thử</span></div></div>
+  <button class="it" data-go="nav:ban" style="--c:#1565c0;--c2:#42a5f5"><span class="ic"><svg viewBox="0 0 24 24"><path d="M2 7h20v3h-2v10h-2v-6H6v6H4V10H2zm4 5h12v-2H6z"/></svg></span><span class="tx">Sơ đồ bàn</span></button>
+  <button class="it" data-go="nav:le" style="--c:#ef6c00;--c2:#ffa726"><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2H1zm16 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><span class="tx">Bán lẻ yến, rượu</span></button>
+  <button class="it" data-go="nav:don" style="--c:#00897b;--c2:#26a69a"><span class="ic"><svg viewBox="0 0 24 24"><path d="M19 3h-4.2A3 3 0 0 0 12 1a3 3 0 0 0-2.8 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></span><span class="tx">Danh sách đơn hàng</span></button>
+  <button class="it" data-go="nhap" style="--c:#2e7d32;--c2:#66bb6a"><span class="ic"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></span><span class="tx">Nhập hàng</span></button>
+  <button class="it" data-go="nav:hang" style="--c:#6a1b9a;--c2:#ab47bc"><span class="ic"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v3h20V4a2 2 0 0 0-2-2zM3 8v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8H3zm12 5H9v-2h6v2z"/></svg></span><span class="tx">Tồn kho</span></button>
+  <button class="it" data-go="low" style="--c:#c2185b;--c2:#ec407a"><span class="ic"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg></span><span class="tx">Sắp hết hàng</span></button>
+  <button class="it" data-go="addsp" style="--c:#5d8f2f;--c2:#8bc34a"><span class="ic"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><span class="tx">Thêm mặt hàng</span></button>
+  <button class="it" data-go="nav:bc" style="--c:#1e88e5;--c2:#64b5f6"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg></span><span class="tx">Báo cáo tổng quan</span></button>
+  <button class="it" data-go="cfg" style="--c:#455a64;--c2:#78909c"><span class="ic"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.7a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.7a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></span><span class="tx">Thông tin cửa hàng</span></button>
+  <button class="it" data-go="sync" style="--c:#0277bd;--c2:#29b6f6"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.2 9l1.5 1.5A8 8 0 0 0 12 4zm-5.2 3.5L5.3 6A8 8 0 0 0 12 20v3l4-4-4-4v3a6 6 0 0 1-5.2-9z"/></svg></span><span class="tx">Đồng bộ</span></button>
+  <button class="it" data-go="reset" style="--c:#d84315;--c2:#ff7043"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.9l-1.4 1.4A9 9 0 1 0 13 3z"/></svg></span><span class="tx">Tạo lại dữ liệu mẫu</span></button>
+  <div class="note">Bản demo: số liệu mẫu, có thể tạo lại bất cứ lúc nào.</div>
 </aside>
 
 <div id="sheets"></div>
@@ -283,7 +292,7 @@ var IC = {
   check: 'M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
   cart: 'M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 7 17h12v-2H7.4l1.1-2h7.5a2 2 0 0 0 1.7-1l3.6-6.5A1 1 0 0 0 20.4 4H5.2l-.9-2H1z'
 };
-var GCOL = { 'Yến khô': '#b7791f', 'Yến hủ': '#d4a017', 'Rượu': '#9b2c2c', 'Đồ uống': '#6d4325', 'Đồ ăn vặt': '#2f855a' };
+var GCOL = { 'Yến khô': '#ef6c00', 'Yến hủ': '#f9a825', 'Rượu': '#c62828', 'Đồ uống': '#00897b', 'Đồ ăn vặt': '#43a047' };
 function gcol(g) { return GCOL[g] || '#718096'; }
 function gab(g) { var w = String(g || '?').split(/\s+/); return (w[0][0] + (w[1] ? w[1][0] : '')).toUpperCase(); }
 function toast(msg, isErr) {
@@ -354,7 +363,7 @@ function setData(d) {
   DB.today = d.now.slice(0, 10);
   if (!UI.don.day) UI.don.day = DB.today;
   $('dShop').textContent = d.cfg.TenCuaHang || 'Quản lý bán hàng';
-  $('dFile').textContent = 'Dữ liệu: ' + d.file;
+  $('dFile').textContent = 'Bản dùng thử · ' + d.products.length + ' mặt hàng';
   setStatus(d.syncedAt);
 }
 function setStatus(s, busy) { $('status').textContent = s; $('btnSync').classList.toggle('spin', !!busy); }
@@ -463,7 +472,7 @@ function viewBan() {
     });
     wrap.appendChild(g);
   });
-  wrap.appendChild(h('div', { class: 'empty', style: 'padding:20px' }, 'Bấm vào bàn trống để gọi món. Bàn màu nâu đang có khách.'));
+  wrap.appendChild(h('div', { class: 'empty', style: 'padding:20px' }, 'Bấm vào bàn trống để gọi món. Bàn màu xanh đang có khách.'));
   return wrap;
 }
 
@@ -851,7 +860,7 @@ function orderCard(o, showDate) {
   var who = o.loai === DB.loai.BAN ? (DB.byBan[o.ban] || {}).ten || 'Tại bàn' : (o.khach || 'Bán lẻ');
   var items = o.lines.map(function (l) { return l.ten + (l.sl > 1 ? ' ×' + fmt(l.sl) : ''); }).join(', ');
   return h('div', { class: 'card', onclick: function () { openReceipt(o.ma); } },
-    h('div', { class: 'av', style: 'background:' + (o.loai === DB.loai.BAN ? '#6d4325' : '#b7791f') }, o.loai === DB.loai.BAN ? 'BÀN' : 'LẺ'),
+    h('div', { class: 'av', style: 'background:' + (o.loai === DB.loai.BAN ? '#1565c0' : '#ef6c00') }, o.loai === DB.loai.BAN ? 'BÀN' : 'LẺ'),
     h('div', { class: 'mid' }, h('div', { class: 't' }, who, ' ', tag ? h('span', { class: 'tag ' + tag }, o.tt) : null),
       h('div', { class: 's' }, (showDate ? dmy(o.ngay) + ' ' : '') + hm(o.ngay) + ' · ' + items)),
     h('div', { class: 'r' }, h('b', { style: o.tt === DB.st.HUY ? 'text-decoration:line-through;color:var(--muted)' : '' }, vnd(o.tt === DB.st.MO ? o.tamTinh : o.tong)),
@@ -1132,11 +1141,11 @@ function barChart(series) {
   var step = Math.ceil(series.length / 12);
   series.forEach(function (s, i) {
     var bh = (H - top - bot) * s.v / max, x = i * bw + bw * 0.18, y = H - bot - bh;
-    svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="#c8962e"><title>' + esc(s.k + ': ' + vnd(s.v)) + '</title></rect>';
+    svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="#1e88e5"><title>' + esc(s.k + ': ' + vnd(s.v)) + '</title></rect>';
     if (i % step === 0) svg += '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(s.k) + '</text>';
   });
   var mi = series.reduce(function (b, s, i) { return s.v > series[b].v ? i : b; }, 0);
-  if (series[mi].v) svg += '<text x="' + (mi * bw + bw / 2).toFixed(1) + '" y="' + (H - bot - (H - top - bot) - 2) + '" text-anchor="middle" style="fill:#4e2f19;font-weight:600">' + esc(short(series[mi].v)) + '</text>';
+  if (series[mi].v) svg += '<text x="' + (mi * bw + bw / 2).toFixed(1) + '" y="' + (H - bot - (H - top - bot) - 2) + '" text-anchor="middle" style="fill:#0d47a1;font-weight:600">' + esc(short(series[mi].v)) + '</text>';
   svg += '</svg>';
   return h('div', { class: 'chart', html: svg });
 }
@@ -1165,7 +1174,8 @@ document.querySelectorAll('#drawer [data-go]').forEach(function (b) {
     else if (g === 'addsp') openProduct('');
     else if (g === 'cfg') openCfg();
     else if (g === 'sync') sync();
-    else if (g === 'sheet') window.open(DB.fileUrl, '_blank');
+    else if (g.indexOf('nav:') === 0) go(g.slice(4));
+    else if (g === 'low') { UI.hang.g = 'low'; go('hang'); }
     else if (g === 'reset') dialog('Tạo lại dữ liệu mẫu?', 'Toàn bộ đơn hàng, hàng hóa, phiếu nhập hiện có sẽ bị xóa và thay bằng dữ liệu mẫu 30 ngày.', 'Tạo lại', function () {
       closeAllSheets(); UI.cartLe = null;
       save('apiTaoLaiDuLieuMau', [], 'Đã tạo lại dữ liệu mẫu');
