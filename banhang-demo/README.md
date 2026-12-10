@@ -41,3 +41,9 @@ Tồn = TonDau + nhập − bán (đơn chưa hủy). Lần đầu chạy, app t
 ```bash
 TZ=Asia/Ho_Chi_Minh node test-mock.cjs
 ```
+
+## Bản đang chạy
+
+- Project Apps Script: `1YBJJk_3wOXM7u-IFqBlV19dSrMXn6oWvl_JuZBO9Hi_2GhtnKtSetirL`
+- Deployment (giữ link khi cập nhật: tạo version mới rồi update deployment này):
+  `AKfycbwmW-Fwk0vR7SX8Ng4VS5oBmjwyYTZGpFNETUOSnVXJZ_yF6JnkBUH8AdHcLSyOvf2YHQ`
