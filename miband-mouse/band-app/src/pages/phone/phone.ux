@@ -169,6 +169,7 @@ export default {
     this.g = null
     this.raw = null
     this.acc = createAccel((x, y, z, raw) => this.onAccFlick(x, y, z, raw))
+    this.noSensorAt = 0
     this.acc.start()
     this.dbg = 'Đang dò gia tốc kế...'
     this.dbgTimer = setInterval(() => this.showDbg(), 400)
@@ -186,7 +187,17 @@ export default {
     if (this.raw) t += ' x' + this.raw.x.toFixed(1) + ' y' + this.raw.y.toFixed(1) + ' z' + this.raw.z.toFixed(1)
     t += '\nđỉnh ' + this.peak.toFixed(1) + ' / ngưỡng ' + ACC_TH[this.sens]
     if (st.err) t += '\n' + st.err
-    if (st.count === 0 && st.interval === 'mặc định') t += '\nBand không gửi dữ liệu gia tốc!'
+    if (st.count === 0 && st.interval === 'mặc định') {
+      if (!this.noSensorAt) this.noSensorAt = Date.now()
+      if (Date.now() - this.noSensorAt > 2000) {
+        // Firmware Band 9 không cho quick app đọc cảm biến -> tắt hẳn, báo rõ
+        this.stopFlick()
+        this.flick = false
+        this.app.saveSettings({ flick: false, noSensor: true })
+        this.dbg = 'Firmware Band này không cho app đọc cảm biến chuyển động, nên không dùng được "hất cổ tay". Hãy dùng vùng vuốt ở trên hoặc nút ⏭ ⏮ trong màn hình Nhạc.'
+        return
+      }
+    }
     this.dbg = t
     this.peak = this.peak * 0.5
   },

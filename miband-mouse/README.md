@@ -188,6 +188,10 @@ Cài `.rpk` lên Mi Band 9 bằng AIoT-IDE của Xiaomi (chế độ nhà phát 
 - Trễ tổng cộng khoảng 60–120 ms (Band → điện thoại → máy tính); điện thoại tự làm mượt để con trỏ không giật.
 
 ## Giới hạn đã biết
+- **Mi Band 9 (firmware 2.3.98, đã thử trên máy thật): quick app KHÔNG đọc được cảm biến chuyển động.**
+  Vela không có API con quay; `subscribeAccelerometer` có trong tài liệu nhưng không trả dữ liệu
+  (thử import/require, mọi interval: n=0, không lỗi). Vì vậy "Hất cổ tay" và "Chuột bay" không dùng được trên Band 9.
+  Dùng thay: vùng vuốt/chạm, Touchpad, nút ⏭ ⏮ của màn hình Nhạc. Trang Cài đặt → Kiểm tra cảm biến để thử trên firmware khác.
 - Một số app (ngân hàng, vài trò chơi) chặn thao tác từ Trợ năng; TikTok, Facebook, YouTube, Chrome, báo điện tử thì dùng bình thường.
 - Gõ chữ vào điện thoại thay cả nội dung ô nhập (cách Trợ năng hoạt động); ô nhập rất dài có thể bị nhảy con trỏ về cuối.
 - Một số điện thoại (vài máy Samsung/Xiaomi đời cũ) tắt profile `HID_DEVICE` → app sẽ báo "không đăng ký được HID".
