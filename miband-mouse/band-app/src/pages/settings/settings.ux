@@ -14,12 +14,16 @@
       <div class="item" @click="toggle('swap')">
         <text class="k">Hoán đổi trục</text><text class="v">{{swap ? 'BẬT' : 'tắt'}}</text>
       </div>
+      <div class="item" @click="openTest">
+        <text class="k">Chẩn đoán</text><text class="v">Kiểm tra cảm biến ›</text>
+      </div>
       <text class="note">Đeo tay phải mà con trỏ chạy ngược? Bật "Đảo trục ngang".</text>
     </scroll>
   </div>
 </template>
 
 <script>
+import router from '@system.router'
 export default {
   private: { sens: 3, sensBar: '', invX: false, invY: false, swap: false, src: 'gyro' },
   onShow() {
@@ -39,6 +43,7 @@ export default {
     const p = {}; p[k] = this[k]
     this.app.saveSettings(p)
   },
+  openTest() { router.push({ uri: 'pages/sensortest' }) },
   cycleSrc() {
     this.src = this.src === 'gyro' ? 'accel' : 'gyro'
     this.app.saveSettings({ src: this.src })

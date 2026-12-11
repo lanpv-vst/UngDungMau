@@ -1,0 +1,88 @@
+<template>
+  <div class="page">
+    <text class="title">Kiểm tra cảm biến</text>
+    <scroll class="list" scroll-y="true">
+      <text class="h">Hàm có trong module:</text>
+      <text class="v">{{keys}}</text>
+      <text class="h">A · import + normal</text>
+      <text class="v">{{a}}</text>
+      <text class="h">B · require + ui</text>
+      <text class="v">{{b}}</text>
+      <text class="h">C · không tham số interval</text>
+      <text class="v">{{c}}</text>
+      <text class="note">Nghiêng/lắc tay. Nếu cả A, B, C đều n=0 thì firmware không cho app bên ngoài đọc gia tốc kế. Chụp màn hình gửi anh.</text>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import sensorImp from '@system.sensor'
+import brightness from '@system.brightness'
+const sensorReq = require('@system.sensor')
+
+function fmt(st) {
+  let s = 'n=' + st.n
+  if (st.last) s += '  x' + Number(st.last.x).toFixed(2) + ' y' + Number(st.last.y).toFixed(2) + ' z' + Number(st.last.z).toFixed(2)
+  if (st.err) s += '\n' + st.err
+  return s
+}
+
+export default {
+  private: { keys: '...', a: '...', b: '...', c: '...' },
+
+  onShow() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+    this.st = { a: { n: 0 }, b: { n: 0 }, c: { n: 0 } }
+    const desc = (m) => {
+      if (!m) return String(m)
+      let ks = []
+      try { for (const k in m) ks.push(k + ':' + typeof m[k]) } catch (e) {}
+      try { Object.keys(m).forEach((k) => { if (ks.join().indexOf(k + ':') < 0) ks.push(k + ':' + typeof m[k]) }) } catch (e) {}
+      return ks.join(', ') || '(trống)'
+    }
+    this.keys = 'import: ' + desc(sensorImp) + '\nrequire: ' + desc(sensorReq) +
+      '\nimport.default: ' + desc(sensorImp && sensorImp.default)
+    // Chạy lần lượt để các lần đăng ký không đè nhau
+    this.run('a', sensorImp, 'normal')
+    this.t1 = setTimeout(() => this.run('b', sensorReq, 'ui'), 3000)
+    this.t2 = setTimeout(() => this.run('c', sensorReq, null), 6000)
+    this.tick = setInterval(() => {
+      this.a = fmt(this.st.a); this.b = fmt(this.st.b); this.c = fmt(this.st.c)
+    }, 300)
+  },
+
+  run(key, mod, interval) {
+    const st = this.st[key]
+    const m = (mod && typeof mod.subscribeAccelerometer === 'function') ? mod
+      : (mod && mod.default && typeof mod.default.subscribeAccelerometer === 'function') ? mod.default : null
+    if (!m) { st.err = 'không có hàm subscribeAccelerometer'; return }
+    const opt = {
+      callback: (r) => { st.n++; st.last = r || {} },
+      fail: (data, code) => { st.err = 'fail code=' + code + ' ' + JSON.stringify(data) },
+      complete: () => { st.done = true }
+    }
+    if (interval) opt.interval = interval
+    try {
+      const ret = m.subscribeAccelerometer(opt)
+      if (ret !== undefined) st.err = 'trả về: ' + JSON.stringify(ret)
+    } catch (e) {
+      st.err = 'ngoại lệ: ' + (e && e.message)
+    }
+  },
+
+  onHide() {
+    clearTimeout(this.t1); clearTimeout(this.t2); clearInterval(this.tick)
+    try { sensorReq.unsubscribeAccelerometer() } catch (e) {}
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.title { margin-top: 30px; margin-bottom: 6px; font-size: 18px; color: #ffffff; }
+.list { width: 192px; flex: 1; flex-direction: column; align-items: center; }
+.h { width: 176px; font-size: 14px; color: #4fc3f7; margin-top: 8px; }
+.v { width: 176px; font-size: 13px; color: #ffd54f; }
+.note { width: 176px; font-size: 12px; color: #90a4ae; margin-top: 10px; margin-bottom: 40px; }
+</style>
