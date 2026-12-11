@@ -1,0 +1,95 @@
+<template>
+  <div class="page">
+    <text class="title">Dò cảm biến</text>
+    <scroll class="list" scroll-y="true">
+      <text class="v">{{out}}</text>
+      <text class="h">Gia tốc (sau khi bấm):</text>
+      <text class="v">{{acc}}</text>
+      <div class="btn" @click="startAcc"><text class="bt">Thử gia tốc</text></div>
+      <text class="note">Chỉ liệt kê tên hàm, không gọi hàm lạ. Chụp màn hình (cuộn hết) gửi anh.</text>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import brightness from '@system.brightness'
+
+const RQ = '$app_' + 'require$'
+let reqSrc = ''
+function getReq() {
+  let f = null
+  try { if (typeof globalThis !== 'undefined' && typeof globalThis[RQ] === 'function') { f = globalThis[RQ]; reqSrc = 'globalThis' } } catch (e) {}
+  if (!f) {
+    try { f = (new Function('return typeof ' + RQ + ' === "function" ? ' + RQ + ' : null'))(); if (f) reqSrc = 'Function' } catch (e) { reqSrc = 'Function lỗi: ' + (e && e.message) }
+  }
+  return f
+}
+
+function load(name) {
+  try {
+    const R = getReq()
+    let m = null
+    if (name === '@system.sensor') m = require('@system.sensor')
+    else if (name === '@service.health') m = require('@service.health')
+    else if (!R) return 'không nạp động được'
+    else m = R('@app-module/' + name.slice(1))
+    if (!m) return 'NULL'
+    const ks = []
+    try { for (const k in m) ks.push(k + ':' + (typeof m[k])[0]) } catch (e) {}
+    try { Object.getOwnPropertyNames(m).forEach((k) => { if (ks.join(',').indexOf(k + ':') < 0) ks.push(k + ':' + (typeof m[k])[0]) }) } catch (e) {}
+    try {
+      const p = Object.getPrototypeOf(m)
+      if (p && p !== Object.prototype) Object.getOwnPropertyNames(p).forEach((k) => { if (k !== 'constructor') ks.push('^' + k) })
+    } catch (e) {}
+    return ks.join(', ') || '(rỗng)'
+  } catch (e) {
+    return 'ERR ' + (e && e.message)
+  }
+}
+
+const NAMES = ['@system.sensor', '@service.health', '@system.health', '@service.sensor', '@service.motion',
+  '@system.motion', '@service.sport', '@system.sport', '@service.gesture', '@system.gesture']
+
+export default {
+  private: { out: '...', acc: '-' },
+  onShow() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+    this.out = NAMES.map((n) => n + ' → ' + load(n)).join('\n\n') + '\n\n[nạp qua: ' + reqSrc + ']'
+  },
+  startAcc() {
+    if (this.started) return
+    this.started = true
+    const s = require('@system.sensor')
+    let n = 0, last = null, err = '', comp = 0
+    const t0 = Date.now()
+    try {
+      const r = s.subscribeAccelerometer({
+        interval: 'normal',
+        callback: (d) => { n++; last = d },
+        fail: (d, c) => { err = 'fail ' + c + ' ' + JSON.stringify(d) },
+        complete: () => { comp++ }
+      })
+      if (r !== undefined) err += ' ret=' + JSON.stringify(r)
+    } catch (e) { err = 'ngoại lệ ' + (e && e.message) }
+    this.tm = setInterval(() => {
+      this.acc = 'n=' + n + ' complete=' + comp + ' ' + Math.round((Date.now() - t0) / 1000) + 's' +
+        (last ? '\n' + JSON.stringify(last) : '') + (err ? '\n' + err : '')
+    }, 400)
+  },
+  onHide() {
+    if (this.tm) clearInterval(this.tm)
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.title { margin-top: 30px; margin-bottom: 6px; font-size: 18px; color: #ffffff; }
+.list { width: 192px; flex: 1; flex-direction: column; align-items: center; }
+.h { width: 176px; font-size: 14px; color: #4fc3f7; margin-top: 8px; }
+.v { width: 176px; font-size: 13px; color: #ffd54f; }
+.btn { width: 160px; height: 44px; margin-top: 8px; border-radius: 22px; background-color: #1e88e5; justify-content: center; align-items: center; }
+.bt { font-size: 16px; color: #ffffff; }
+.note { width: 176px; font-size: 12px; color: #90a4ae; margin-top: 10px; margin-bottom: 40px; }
+</style>

@@ -13,3 +13,6 @@ out/
 *.jks
 *.p12
 android-app/keystore.properties
+probe-app/sign/
+.temp_probe-app/
+probe-app/node_modules
