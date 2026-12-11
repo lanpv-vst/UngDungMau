@@ -1,0 +1,119 @@
+<template>
+  <div class="page" @touchstart="tStart" @touchmove="tMove" @touchend="tEnd" @touchcancel="tCancel">
+    <text class="status">{{statusText}}</text>
+    <text class="flash">{{flash}}</text>
+    <text class="hint">Vuốt = vuốt trên ĐT</text>
+    <text class="hint">Chạm = dừng/phát</text>
+    <text class="hint">2 chạm = ❤ · Giữ = Back</text>
+    <text class="hint2">Thoát: vuốt từ mép trái</text>
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import { touchPoint, buzz } from '../../common/motion.js'
+
+const SWIPE_MIN = 22     // px trên Band để tính là vuốt
+const DOUBLE_GAP = 280   // ms giữa 2 lần chạm = chạm đúp
+const LONG_TIME = 600    // ms giữ yên = Back
+const IDLE = 'Vuốt / Chạm'
+
+export default {
+  private: { statusText: '', flash: IDLE },
+
+  onInit() {
+    this.app = this.$app.$def
+    this.lastTap = 0
+  },
+  onShow() {
+    this.unsub = this.app.onStatus((st) => { this.statusText = this.app.statusText(st) })
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+  },
+  onHide() {
+    if (this.unsub) this.unsub()
+    this.clearLong()
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  },
+
+  tStart(evt) {
+    this.p0 = touchPoint(evt)
+    this.moved = false
+    this.longFired = false
+    this.clearLong()
+    this.longTimer = setTimeout(() => {
+      this.longTimer = null
+      if (!this.moved && this.p0) {
+        this.longFired = true
+        this.app.send({ t: 'nav', a: 'back' })
+        this.show('◀ Back')
+        buzz(vibrator)
+      }
+    }, LONG_TIME)
+  },
+  tMove(evt) {
+    if (!this.p0 || this.moved) return
+    const p = touchPoint(evt)
+    if (Math.abs(p.x - this.p0.x) + Math.abs(p.y - this.p0.y) > 10) {
+      this.moved = true
+      this.clearLong()
+    }
+  },
+  tCancel() { this.p0 = null; this.clearLong() },
+  clearLong() {
+    if (this.longTimer) { clearTimeout(this.longTimer); this.longTimer = null }
+  },
+
+  tEnd(evt) {
+    this.clearLong()
+    if (!this.p0 || this.longFired) { this.p0 = null; return }
+    const p = touchPoint(evt)
+    const dx = p.x - this.p0.x
+    const dy = p.y - this.p0.y
+    const ax = Math.abs(dx)
+    const ay = Math.abs(dy)
+    this.p0 = null
+    if (Math.max(ax, ay) >= SWIPE_MIN) {
+      // vuốt dài trên Band -> vuốt dài trên điện thoại
+      const f = Math.min(0.7, Math.max(0.3, Math.max(ax, ay) / 160 * 0.6))
+      if (ay >= ax) this.swipe(dy < 0 ? 'up' : 'down', f)
+      else this.swipe(dx < 0 ? 'left' : 'right', f)
+      return
+    }
+    const now = Date.now()
+    if (now - this.lastTap < DOUBLE_GAP) {
+      if (this.tapTimer) { clearTimeout(this.tapTimer); this.tapTimer = null }
+      this.lastTap = 0
+      this.app.send({ t: 'dtap' })
+      this.show('❤')
+      buzz(vibrator)
+      return
+    }
+    this.lastTap = now
+    this.tapTimer = setTimeout(() => {
+      this.tapTimer = null
+      this.app.send({ t: 'tap' })
+      this.show('Chạm')
+    }, DOUBLE_GAP)
+  },
+
+  swipe(d, f) {
+    this.app.send({ t: 'g', d: d, f: f || 0.5, s: 1 })
+    this.show({ up: '▲', down: '▼', left: '◀', right: '▶' }[d])
+    buzz(vibrator)
+  },
+  show(s) {
+    this.flash = s
+    if (this.flashTimer) clearTimeout(this.flashTimer)
+    this.flashTimer = setTimeout(() => { this.flash = IDLE }, 800)
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; justify-content: center; background-color: #0d1b3a; }
+.status { position: absolute; top: 28px; left: 8px; width: 176px; font-size: 14px; color: #90a4ae; text-align: center; }
+.flash { font-size: 40px; color: #ffffff; font-weight: bold; margin-bottom: 24px; text-align: center; width: 180px; }
+.hint { font-size: 14px; color: #7f9cc7; margin-top: 4px; }
+.hint2 { position: absolute; bottom: 30px; left: 8px; width: 176px; font-size: 12px; color: #4e6489; text-align: center; }
+</style>

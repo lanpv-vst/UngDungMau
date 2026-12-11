@@ -3,26 +3,17 @@
     <text class="title">BandMouse</text>
     <text class="status {{statusClass}}">{{statusText}}</text>
     <scroll class="menu" scroll-y="true">
-      <div class="item red" @click="go('pages/phone')">
-        <text class="ico">📱</text><text class="lbl">Lướt điện thoại</text>
+      <div class="item red" @click="go('pages/swipe')">
+        <text class="ico">↕</text><text class="lbl">Vuốt chạm</text>
       </div>
-      <div class="item dark" @click="toggleTarget">
-        <text class="ico">⇄</text><text class="lbl">Đích: {{tgtText}}</text>
-      </div>
-      <div class="item blue" @click="go('pages/airmouse')">
-        <text class="ico">✋</text><text class="lbl">Chuột bay</text>
+      <div class="item blue" @click="go('pages/reader')">
+        <text class="ico">≡</text><text class="lbl">Đọc báo</text>
       </div>
       <div class="item green" @click="go('pages/touchpad')">
         <text class="ico">▭</text><text class="lbl">Touchpad</text>
       </div>
-      <div class="item orange" @click="go('pages/keyboard')">
-        <text class="ico">⌨</text><text class="lbl">Bàn phím</text>
-      </div>
-      <div class="item purple" @click="go('pages/keys')">
-        <text class="ico">▶</text><text class="lbl">Phím tắt/Media</text>
-      </div>
-      <div class="item gray" @click="go('pages/settings')">
-        <text class="ico">⚙</text><text class="lbl">Cài đặt</text>
+      <div class="item dark" @click="toggleTarget">
+        <text class="ico">⇄</text><text class="lbl">Đích: {{tgtText}}</text>
       </div>
     </scroll>
   </div>

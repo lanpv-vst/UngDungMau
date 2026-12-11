@@ -1,0 +1,78 @@
+<template>
+  <div class="page">
+    <text class="status">{{statusText}}</text>
+    <div class="big up" @click="scroll('back')"><text class="bt">▲ Lên</text></div>
+    <div class="big down" @click="scroll('next')"><text class="bt">▼ Đọc tiếp</text></div>
+    <div class="wide {{auto > 0 ? 'on' : ''}}" @click="cycleAuto">
+      <text class="t">Tự cuộn: {{autoText}}</text>
+    </div>
+    <div class="row">
+      <div class="b" @click="step(-1)"><text class="t">−</text></div>
+      <div class="b" @click="nav('back')"><text class="t">◀ Back</text></div>
+      <div class="b" @click="step(1)"><text class="t">+</text></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import { buzz } from '../../common/motion.js'
+
+const NAMES = ['tắt', 'chậm', 'vừa', 'nhanh']
+
+export default {
+  private: { statusText: '', auto: 0, autoText: 'tắt' },
+
+  onInit() { this.app = this.$app.$def },
+  onShow() {
+    this.unsub = this.app.onStatus((st) => { this.statusText = this.app.statusText(st) })
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+  },
+  onHide() {
+    if (this.unsub) this.unsub()
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  },
+  onDestroy() {
+    if (this.auto > 0) this.setAuto(0)   // rời trang thì dừng tự cuộn
+  },
+
+  // đọc tiếp = ngón tay vuốt lên trên điện thoại (khoảng nửa màn hình)
+  scroll(dir) {
+    this.app.send({ t: 'g', d: dir === 'next' ? 'up' : 'down', f: 0.45, s: 0 })
+    buzz(vibrator)
+  },
+  setAuto(v) {
+    this.auto = v
+    this.autoText = NAMES[v]
+    this.app.send({ t: 'auto', v: v })
+  },
+  cycleAuto() {
+    this.setAuto(this.auto > 0 ? 0 : 2)
+    buzz(vibrator)
+  },
+  step(d) {
+    const v = Math.max(0, Math.min(3, this.auto + d))
+    if (v !== this.auto) this.setAuto(v)
+    buzz(vibrator)
+  },
+  nav(a) {
+    this.app.send({ t: 'nav', a: a })
+    buzz(vibrator)
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.status { margin-top: 28px; margin-bottom: 6px; font-size: 14px; color: #b0bec5; width: 176px; text-align: center; }
+.big { width: 180px; height: 120px; border-radius: 24px; margin-bottom: 8px; align-items: center; justify-content: center; }
+.up { background-color: #37474f; }
+.down { background-color: #1565c0; height: 150px; }
+.bt { font-size: 24px; color: #ffffff; font-weight: bold; }
+.wide { width: 180px; height: 52px; border-radius: 16px; background-color: #263238; margin-bottom: 8px; align-items: center; justify-content: center; }
+.on { background-color: #2e7d32; }
+.row { width: 180px; height: 52px; flex-direction: row; justify-content: space-between; }
+.b { width: 56px; height: 52px; border-radius: 16px; background-color: #37474f; align-items: center; justify-content: center; }
+.t { font-size: 16px; color: #ffffff; }
+</style>

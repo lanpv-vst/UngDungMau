@@ -40,24 +40,26 @@ Nếu không thấy nút ⋮: gỡ app rồi cài lại bằng `adb install` t�
 Trên điện thoại, BandMouse dùng **dịch vụ Trợ năng** của Android để tự thực hiện thao tác vuốt và chạm,
 giống như ngón tay bạn chạm vào màn hình. Không cần root, không cần ghép đôi Bluetooth gì thêm.
 
-Trang **📱 Lướt điện thoại** trên Band:
+Band app (bản 2.0) chỉ còn 3 trang, vì Band 9 không cho app đọc cảm biến chuyển động (xem phần Giới hạn):
+
+**↕ Vuốt chạm** – cả màn hình Band là vùng vuốt:
 
 | Thao tác trên Band | Điện thoại làm gì | Dùng cho |
 |---|---|---|
-| Vuốt lên ở ô xanh / nút **▲ Tiếp** | vuốt lên | TikTok/Reels video tiếp, cuộn newsfeed xuống |
-| Vuốt xuống / **▼ Trước** | vuốt xuống | video trước, cuộn lên |
-| Vuốt trái/phải / **⇠ Ảnh  Ảnh ⇢** | vuốt ngang | lật ảnh album, story, tab |
+| Vuốt lên | vuốt lên | TikTok/Reels video tiếp, cuộn newsfeed xuống |
+| Vuốt xuống | vuốt xuống | video trước, cuộn lên |
+| Vuốt trái/phải | vuốt ngang | lật ảnh album, story, tab |
 | Chạm 1 lần | chạm giữa màn hình | dừng/phát video |
-| Chạm 2 lần / **❤ Tim** | chạm đúp | thả tim TikTok/Instagram |
-| **◀ Back  ⌂ Home  ▣ Đa nhiệm** | nút điều hướng | |
-| **Tự cuộn** tắt/chậm/vừa/nhanh | tự cuộn đều | đọc báo, đọc truyện không chạm tay |
-| **Hất cổ tay** (bật) | hất lên = video tiếp, hất xuống = video trước | xem TikTok rảnh tay |
+| Chạm 2 lần | chạm đúp | thả tim TikTok/Instagram |
+| Giữ yên ~0,6 s | Back | quay lại |
 
-Các trang khác khi đích là **điện thoại**:
-- **Chuột bay / Touchpad**: hiện một **con trỏ nổi** màu xanh trên điện thoại. Click = chạm tại con trỏ,
-  nút phải = nhấn giữ, kéo thả = vuốt từ điểm đầu tới điểm cuối, dải cuộn = cuộn chậm để đọc.
-- **Bàn phím**: gõ vào ô đang nhập (ô tìm kiếm, bình luận...). ↵ = gửi/tìm, ⌫ = xoá (khi không ở ô nhập thì là Back).
-- **Phím tắt/Media**: ◀ ▶ = vuốt ảnh, ↑ ↓ = cuộn, Esc = Back, ⊞ = Home, Alt+Tab = đa nhiệm, nút media/âm lượng điều khiển nhạc trên điện thoại.
+Thoát trang: vuốt từ **mép trái** màn hình Band (cử chỉ quay lại của hệ thống).
+
+**≡ Đọc báo** – nút lớn **▼ Đọc tiếp** / **▲ Lên** (cuộn chậm khoảng nửa màn hình), **Tự cuộn** bật/tắt,
+**− / +** chỉnh tốc độ (chậm/vừa/nhanh), **◀ Back**. Rời trang thì tự cuộn dừng.
+
+**▭ Touchpad** – hiện một **con trỏ nổi** màu xanh trên điện thoại. Click = chạm tại con trỏ,
+giữ = nhấn giữ, chạm 2 lần rồi kéo = kéo thả, dải bên phải = cuộn.
 
 Chuyển đích: trên Band chạm **⇄ Đích: Điện thoại/Máy tính** ở màn hình chính, hoặc chọn trong app điện thoại.
 
@@ -86,11 +88,11 @@ Máy tính **không cần cài gì** – nó chỉ thấy một thiết bị Blu
 
 | Trang | Chức năng |
 |---|---|
-| **Chuột bay** | Xoay/gập cổ tay để di chuyển con trỏ (con quay hồi chuyển; tự chuyển sang chế độ nghiêng bằng gia tốc kế nếu máy không cho dùng con quay). Nút TRÁI (giữ lâu = kéo thả), PHẢI, cuộn ▲▼, Dừng/Chạy |
+| **Vuốt chạm** | Toàn màn hình: vuốt 4 hướng, chạm, chạm đúp (❤), giữ = Back |
+| **Đọc báo** | Cuộn từng nửa trang, tự cuộn 3 tốc độ |
 | **Touchpad** | Vuốt để di chuyển (có gia tốc), chạm = click, giữ = click phải, chạm 2 lần rồi kéo = kéo thả, dải bên phải để cuộn |
-| **Bàn phím** | Kiểu SWAMI: lưới ký tự sắp theo tần suất (abc / ABC / 123 / ký hiệu), ⌫ ␣ ↵ |
-| **Phím tắt/Media** | Trình chiếu (◀ ▶ F5 Esc), mũi tên, Tab, Enter, Alt+Tab, Ctrl+C/V/Z, Alt+F4, phát/dừng, bài trước/sau, âm lượng |
-| **Cài đặt** | Độ nhạy 1–5, đảo trục ngang/dọc, hoán đổi trục, chọn cảm biến |
+
+Chuột bay, bàn phím, phím tắt đã bỏ ở bản 2.0 (vẫn còn trong lịch sử git).
 
 ## Cấu trúc thư mục
 
@@ -101,7 +103,7 @@ miband-mouse/
 │       ├── manifest.json
 │       ├── app.ux            kết nối interconnect dùng chung + cài đặt
 │       ├── common/motion.js  gom gói chuyển động, đường cong gia tốc
-│       └── pages/            index, phone (lướt điện thoại), airmouse, touchpad, keyboard, keys, settings
+│       └── pages/            index, swipe (vuốt chạm), reader (đọc báo), touchpad
 └── android-app/              App Android (Kotlin) – cầu nối sang Bluetooth HID
     └── app/src/main/java/com/lanpv/bandmouse/
         ├── HidDescriptor.kt  report descriptor: bàn phím + chuột + media
