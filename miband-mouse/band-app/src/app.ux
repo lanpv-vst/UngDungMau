@@ -1,0 +1,128 @@
+<script>
+/**
+ * BandMouse - app.ux
+ * Giữ MỘT kết nối interconnect duy nhất tới app điện thoại cho mọi trang.
+ * Các trang gọi: this.$app.$def.send({...}) và this.$app.$def.onStatus(fn)
+ *
+ * Giao thức (JSON, band -> phone):
+ *   {t:'m', x, y}              di chuyển chuột tương đối
+ *   {t:'b', b:'l'|'r'|'m', a:'c'|'d'|'u'}  nút chuột: click / nhấn giữ / nhả
+ *   {t:'w', v}                 cuộn (dương = lên)
+ *   {t:'k', c:'a'}             gõ 1 ký tự
+ *   {t:'k', k:'ENTER', m:['CTRL']}  phím đặc biệt (+ phím bổ trợ)
+ *   {t:'c', u:'PLAY'}          phím media (consumer)
+ *   {t:'hello'}                hỏi trạng thái
+ * phone -> band:
+ *   {t:'st', hid:'connected'|'registered'|'off', host:'Tên máy'}
+ */
+import interconnect from '@system.interconnect'
+import storage from '@system.storage'
+
+const DEFAULT_SETTINGS = { sens: 3, invX: false, invY: false, swap: false, src: 'gyro' }
+
+export default {
+  conn: null,
+  linkOpen: false,
+  status: { link: false, hid: 'off', host: '' },
+  listeners: [],
+  settings: Object.assign({}, DEFAULT_SETTINGS),
+
+  onCreate() {
+    this.loadSettings()
+    this.openLink()
+  },
+
+  onDestroy() {
+    if (this.conn) {
+      try { this.conn.onmessage = null } catch (e) {}
+    }
+  },
+
+  /* ---------------- kết nối với điện thoại ---------------- */
+  openLink() {
+    const self = this
+    const conn = interconnect.instance()
+    this.conn = conn
+    conn.onopen = function () {
+      self.linkOpen = true
+      self.setStatus({ link: true })
+      self.send({ t: 'hello' })
+    }
+    conn.onclose = function () {
+      self.linkOpen = false
+      self.setStatus({ link: false, hid: 'off', host: '' })
+    }
+    conn.onerror = function () {
+      self.linkOpen = false
+      self.setStatus({ link: false })
+    }
+    conn.onmessage = function (evt) {
+      let msg = evt && evt.data
+      if (typeof msg === 'string') {
+        try { msg = JSON.parse(msg) } catch (e) { return }
+      }
+      if (msg && msg.t === 'st') {
+        self.setStatus({ hid: msg.hid || 'off', host: msg.host || '' })
+      }
+    }
+    conn.getReadyState({
+      success: function (ret) {
+        if (ret && ret.status === 1) {
+          self.linkOpen = true
+          self.setStatus({ link: true })
+          self.send({ t: 'hello' })
+        }
+      }
+    })
+  },
+
+  send(obj) {
+    if (!this.conn) return
+    try {
+      this.conn.send({
+        data: obj,
+        fail: () => { /* bỏ qua: gói chuột mất 1 cái không sao */ }
+      })
+    } catch (e) {}
+  },
+
+  /* ---------------- trạng thái chia sẻ ---------------- */
+  setStatus(patch) {
+    this.status = Object.assign({}, this.status, patch)
+    const st = this.status
+    this.listeners.forEach(function (fn) { try { fn(st) } catch (e) {} })
+  },
+  onStatus(fn) {
+    this.listeners.push(fn)
+    fn(this.status)
+    const list = this.listeners
+    return function () {
+      const i = list.indexOf(fn)
+      if (i >= 0) list.splice(i, 1)
+    }
+  },
+  statusText(st) {
+    if (!st.link) return 'Chưa nối điện thoại'
+    if (st.hid === 'connected') return '● ' + (st.host || 'Đã nối máy tính')
+    if (st.hid === 'registered') return 'Chờ máy tính...'
+    return 'Điện thoại: HID tắt'
+  },
+
+  /* ---------------- cài đặt ---------------- */
+  loadSettings() {
+    const self = this
+    storage.get({
+      key: 'settings',
+      success: function (v) {
+        if (v) {
+          try { self.settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(v)) } catch (e) {}
+        }
+      }
+    })
+  },
+  saveSettings(s) {
+    this.settings = Object.assign({}, this.settings, s)
+    storage.set({ key: 'settings', value: JSON.stringify(this.settings) })
+  }
+}
+</script>

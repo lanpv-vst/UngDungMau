@@ -1,0 +1,82 @@
+<template>
+  <div class="page">
+    <text class="preview">{{preview}}</text>
+    <div class="tabs">
+      <div for="(i, tb) in tabs" class="tab {{tab === i ? 'tabon' : ''}}" @click="setTab(i)">
+        <text class="tabt">{{tb.name}}</text>
+      </div>
+    </div>
+    <scroll class="grid" scroll-y="true">
+      <div class="wrap">
+        <div for="(j, ch) in keys" class="key" @click="type(ch)">
+          <text class="kt">{{ch}}</text>
+        </div>
+      </div>
+    </scroll>
+    <div class="bar">
+      <div class="fk" @click="special('BACKSPACE')"><text class="kt">⌫</text></div>
+      <div class="fk wide" @click="type(' ')"><text class="kt">␣</text></div>
+      <div class="fk" @click="special('ENTER')"><text class="kt">↵</text></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator'
+import { buzz } from '../../common/motion.js'
+
+const TABS = [
+  { name: 'abc', chars: 'etaoinsrhldcumfpgwybvkxjqz' },
+  { name: 'ABC', chars: 'ETAOINSRHLDCUMFPGWYBVKXJQZ' },
+  { name: '123', chars: '1234567890.,-+=/*' },
+  { name: '#+=', chars: '@#$%&_!?:;\'"()[]{}<>|\\~`^' }
+]
+
+export default {
+  private: {
+    tabs: TABS,
+    tab: 0,
+    keys: TABS[0].chars.split(''),
+    preview: 'Gõ phím...'
+  },
+  onInit() {
+    this.app = this.$app.$def
+    this.buf = ''
+  },
+  setTab(i) {
+    this.tab = i
+    this.keys = TABS[i].chars.split('')
+  },
+  type(ch) {
+    this.app.send({ t: 'k', c: ch })
+    this.buf = (this.buf + ch).slice(-14)
+    this.preview = this.buf
+    buzz(vibrator)
+    // gõ xong một chữ hoa thì quay lại chữ thường (giống shift điện thoại)
+    if (this.tab === 1) this.setTab(0)
+  },
+  special(k) {
+    this.app.send({ t: 'k', k: k })
+    if (k === 'BACKSPACE') this.buf = this.buf.slice(0, -1)
+    if (k === 'ENTER') this.buf = ''
+    this.preview = this.buf || '...'
+    buzz(vibrator)
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.preview { margin-top: 28px; width: 176px; height: 30px; font-size: 18px; color: #ffffff; background-color: #1a1a1a; border-radius: 8px; text-align: center; lines: 1; }
+.tabs { width: 184px; height: 38px; margin-top: 6px; flex-direction: row; justify-content: space-between; }
+.tab { width: 44px; height: 36px; border-radius: 12px; background-color: #263238; align-items: center; justify-content: center; }
+.tabon { background-color: #ef6c00; }
+.tabt { font-size: 15px; color: #ffffff; }
+.grid { width: 184px; flex: 1; margin-top: 6px; }
+.wrap { width: 184px; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; }
+.key { width: 44px; height: 48px; margin: 1px; border-radius: 10px; background-color: #37474f; align-items: center; justify-content: center; }
+.kt { font-size: 22px; color: #ffffff; }
+.bar { width: 184px; height: 58px; margin-top: 4px; margin-bottom: 18px; flex-direction: row; justify-content: space-between; }
+.fk { width: 50px; height: 58px; border-radius: 14px; background-color: #455a64; align-items: center; justify-content: center; }
+.wide { width: 76px; }
+</style>

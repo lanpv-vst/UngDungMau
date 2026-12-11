@@ -1,0 +1,66 @@
+<template>
+  <div class="page">
+    <text class="title">BandMouse</text>
+    <text class="status {{statusClass}}">{{statusText}}</text>
+    <scroll class="menu" scroll-y="true">
+      <div class="item blue" @click="go('pages/airmouse')">
+        <text class="ico">✋</text><text class="lbl">Chuột bay</text>
+      </div>
+      <div class="item green" @click="go('pages/touchpad')">
+        <text class="ico">▭</text><text class="lbl">Touchpad</text>
+      </div>
+      <div class="item orange" @click="go('pages/keyboard')">
+        <text class="ico">⌨</text><text class="lbl">Bàn phím</text>
+      </div>
+      <div class="item purple" @click="go('pages/keys')">
+        <text class="ico">▶</text><text class="lbl">Phím tắt/Media</text>
+      </div>
+      <div class="item gray" @click="go('pages/settings')">
+        <text class="ico">⚙</text><text class="lbl">Cài đặt</text>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+
+export default {
+  private: {
+    statusText: '...',
+    statusClass: 'off'
+  },
+  onShow() {
+    const app = this.$app.$def
+    this.unsub = app.onStatus((st) => {
+      this.statusText = app.statusText(st)
+      this.statusClass = st.hid === 'connected' ? 'on' : (st.link ? 'mid' : 'off')
+    })
+    app.send({ t: 'hello' })
+  },
+  onHide() {
+    if (this.unsub) this.unsub()
+  },
+  go(uri) {
+    router.push({ uri: uri })
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.title { margin-top: 36px; font-size: 26px; color: #ffffff; font-weight: bold; }
+.status { margin-top: 6px; margin-bottom: 10px; font-size: 16px; text-align: center; width: 176px; }
+.on { color: #4caf50; }
+.mid { color: #ffb300; }
+.off { color: #ef5350; }
+.menu { width: 192px; flex: 1; flex-direction: column; align-items: center; }
+.item { width: 172px; height: 64px; border-radius: 32px; margin-bottom: 10px; flex-direction: row; align-items: center; padding-left: 16px; }
+.ico { font-size: 26px; color: #ffffff; width: 34px; }
+.lbl { font-size: 19px; color: #ffffff; }
+.blue { background-color: #1e88e5; }
+.green { background-color: #2e7d32; }
+.orange { background-color: #ef6c00; }
+.purple { background-color: #6a1b9a; }
+.gray { background-color: #424242; }
+</style>

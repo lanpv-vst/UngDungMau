@@ -1,0 +1,166 @@
+<template>
+  <div class="page">
+    <text class="status">{{statusText}}</text>
+    <div class="area">
+      <div class="pad {{dragging ? 'drag' : ''}}"
+           @touchstart="padStart" @touchmove="padMove" @touchend="padEnd" @touchcancel="padEnd">
+        <text class="padtxt">{{dragging ? 'Đang kéo' : 'Touchpad'}}</text>
+        <text class="padhint">chạm=click · giữ=phải</text>
+        <text class="padhint">chạm 2 lần rồi kéo = kéo thả</text>
+      </div>
+      <div class="strip" @touchstart="scrollStart" @touchmove="scrollMove" @touchend="scrollEnd">
+        <text class="striptxt">⇅</text>
+      </div>
+    </div>
+    <div class="row">
+      <div class="b" @click="click('l')"><text class="bt">TRÁI</text></div>
+      <div class="b" @click="click('r')"><text class="bt">PHẢI</text></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import { createMover, touchPoint, buzz } from '../../common/motion.js'
+
+const TAP_MOVE = 8        // px: dịch chuyển tối đa vẫn tính là chạm
+const TAP_TIME = 220      // ms
+const LONG_TIME = 550     // ms: giữ lâu = click phải
+const DOUBLE_GAP = 300    // ms: chạm-rồi-chạm-giữ = kéo thả
+
+export default {
+  private: {
+    statusText: '',
+    dragging: false
+  },
+
+  onInit() {
+    this.app = this.$app.$def
+    this.mover = createMover((m) => this.app.send(m), 30)
+    this.lastTapEnd = 0
+  },
+
+  onShow() {
+    this.unsub = this.app.onStatus((st) => { this.statusText = this.app.statusText(st) })
+    this.mover.start()
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+  },
+
+  onHide() {
+    if (this.dragging) this.endDrag()
+    this.mover.stop()
+    if (this.unsub) this.unsub()
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  },
+
+  /* ---------- vùng touchpad ---------- */
+  padStart(evt) {
+    const p = touchPoint(evt)
+    const now = Date.now()
+    this.start = { x: p.x, y: p.y, t: now }
+    this.last = p
+    this.moved = 0
+    this.longFired = false
+    // chạm lần 2 ngay sau một cú chạm -> bắt đầu kéo thả
+    if (now - this.lastTapEnd < DOUBLE_GAP) {
+      this.cancelPendingClick()
+      this.dragging = true
+      this.app.send({ t: 'b', b: 'l', a: 'd' })
+      buzz(vibrator)
+    }
+    this.longTimer = setTimeout(() => {
+      if (this.moved < TAP_MOVE && !this.dragging) {
+        this.longFired = true
+        this.app.send({ t: 'b', b: 'r', a: 'c' })
+        buzz(vibrator)
+      }
+    }, LONG_TIME)
+  },
+
+  padMove(evt) {
+    if (!this.last) return
+    const p = touchPoint(evt)
+    const dx = p.x - this.last.x
+    const dy = p.y - this.last.y
+    this.last = p
+    this.moved += Math.abs(dx) + Math.abs(dy)
+    const k = 0.6 + 0.35 * this.app.settings.sens
+    // tăng tốc nhẹ khi vuốt nhanh
+    const sp = Math.sqrt(dx * dx + dy * dy)
+    const boost = sp > 6 ? 1 + (sp - 6) * 0.08 : 1
+    this.mover.add(dx * k * boost, dy * k * boost)
+  },
+
+  padEnd() {
+    if (this.longTimer) { clearTimeout(this.longTimer); this.longTimer = null }
+    if (!this.start) return
+    const dur = Date.now() - this.start.t
+    if (this.dragging) {
+      this.endDrag()
+    } else if (!this.longFired && this.moved < TAP_MOVE && dur < TAP_TIME) {
+      // trì hoãn click một chút để còn nhận ra "chạm 2 lần rồi kéo"
+      this.lastTapEnd = Date.now()
+      this.pendingClick = setTimeout(() => {
+        this.pendingClick = null
+        this.mover.flush()
+        this.app.send({ t: 'b', b: 'l', a: 'c' })
+      }, DOUBLE_GAP)
+    }
+    this.start = null
+    this.last = null
+  },
+
+  cancelPendingClick() {
+    if (this.pendingClick) { clearTimeout(this.pendingClick); this.pendingClick = null }
+  },
+
+  endDrag() {
+    this.mover.flush()
+    this.dragging = false
+    this.lastTapEnd = 0
+    this.app.send({ t: 'b', b: 'l', a: 'u' })
+  },
+
+  /* ---------- dải cuộn bên phải ---------- */
+  scrollStart(evt) {
+    this.sy = touchPoint(evt).y
+    this.sacc = 0
+  },
+  scrollMove(evt) {
+    const y = touchPoint(evt).y
+    this.sacc += (this.sy - y)
+    this.sy = y
+    const step = 14
+    if (Math.abs(this.sacc) >= step) {
+      const n = Math.trunc(this.sacc / step)
+      this.sacc -= n * step
+      this.app.send({ t: 'w', v: -n })   // vuốt xuống = cuộn xuống như touchpad laptop
+    }
+  },
+  scrollEnd() {
+    this.sacc = 0
+  },
+
+  click(b) {
+    this.mover.flush()
+    this.app.send({ t: 'b', b: b, a: 'c' })
+    buzz(vibrator)
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.status { margin-top: 30px; margin-bottom: 6px; font-size: 15px; color: #b0bec5; width: 176px; text-align: center; }
+.area { width: 184px; height: 330px; flex-direction: row; }
+.pad { width: 146px; height: 330px; border-radius: 18px; background-color: #1b2a33; flex-direction: column; align-items: center; justify-content: center; }
+.drag { background-color: #4a1c1c; }
+.padtxt { font-size: 18px; color: #90a4ae; }
+.padhint { font-size: 12px; color: #607d8b; margin-top: 4px; }
+.strip { width: 32px; height: 330px; margin-left: 6px; border-radius: 14px; background-color: #263238; align-items: center; justify-content: center; }
+.striptxt { font-size: 20px; color: #90a4ae; }
+.row { width: 184px; height: 70px; margin-top: 8px; flex-direction: row; justify-content: space-between; }
+.b { width: 89px; height: 70px; border-radius: 20px; background-color: #37474f; align-items: center; justify-content: center; }
+.bt { font-size: 18px; color: #ffffff; }
+</style>

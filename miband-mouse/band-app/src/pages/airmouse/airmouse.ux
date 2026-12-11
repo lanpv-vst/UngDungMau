@@ -1,0 +1,195 @@
+<template>
+  <div class="page">
+    <text class="status">{{statusText}}</text>
+    <text class="src">{{srcText}}</text>
+
+    <div class="btn left {{dragging ? 'drag' : ''}}" @click="clickL" @longpress="toggleDrag">
+      <text class="big">{{dragging ? 'KÉO...' : 'TRÁI'}}</text>
+      <text class="hint">{{dragging ? 'chạm để thả' : 'giữ = kéo thả'}}</text>
+    </div>
+
+    <div class="btn right" @click="clickR">
+      <text class="mid">PHẢI</text>
+    </div>
+
+    <div class="row">
+      <div class="small" @click="wheel(2)"><text class="mid">▲</text></div>
+      <div class="small" @click="wheel(-2)"><text class="mid">▼</text></div>
+    </div>
+
+    <div class="btn toggle {{running ? 'run' : 'pause'}}" @click="toggleRun">
+      <text class="mid">{{running ? '⏸ Dừng' : '▶ Chạy'}}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import sensor from '@system.sensor'
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import { createMover, accel, buzz } from '../../common/motion.js'
+
+export default {
+  private: {
+    statusText: '',
+    srcText: '',
+    running: true,
+    dragging: false
+  },
+
+  onInit() {
+    this.app = this.$app.$def
+    this.mover = createMover((m) => this.app.send(m), 40)
+    this.lastTs = 0
+    this.gotGyro = false
+    this.mode = ''
+  },
+
+  onShow() {
+    this.unsub = this.app.onStatus((st) => { this.statusText = this.app.statusText(st) })
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+    if (this.running) this.startSensor()
+  },
+
+  onHide() {
+    this.stopSensor()
+    if (this.dragging) this.release()
+    if (this.unsub) this.unsub()
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  },
+
+  onDestroy() {
+    this.stopSensor()
+  },
+
+  /* ---------- cảm biến ---------- */
+  startSensor() {
+    this.mover.start()
+    const s = this.app.settings
+    if (s.src !== 'accel') {
+      try {
+        sensor.subscribeGyroscope({
+          interval: 'game',
+          callback: (r) => this.onGyro(r)
+        })
+        this.mode = 'gyro'
+        this.srcText = 'Con quay hồi chuyển'
+        // Nếu sau 1.5 s không có dữ liệu -> chuyển sang gia tốc kế
+        this.fallbackTimer = setTimeout(() => {
+          if (!this.gotGyro) this.useAccel()
+        }, 1500)
+        return
+      } catch (e) {
+        // máy không hỗ trợ con quay cho quick app
+      }
+    }
+    this.useAccel()
+  },
+
+  useAccel() {
+    try { sensor.unsubscribeGyroscope() } catch (e) {}
+    try {
+      sensor.subscribeAccelerometer({
+        interval: 'game',
+        callback: (r) => this.onAccel(r)
+      })
+      this.mode = 'accel'
+      this.srcText = 'Gia tốc kế (nghiêng)'
+    } catch (e) {
+      this.srcText = 'Không có cảm biến!'
+    }
+  },
+
+  stopSensor() {
+    if (this.fallbackTimer) { clearTimeout(this.fallbackTimer); this.fallbackTimer = null }
+    try { sensor.unsubscribeGyroscope() } catch (e) {}
+    try { sensor.unsubscribeAccelerometer() } catch (e) {}
+    this.mover.stop()
+    this.lastTs = 0
+    this.mode = ''
+  },
+
+  mapAxes(h, v) {
+    const s = this.app.settings
+    if (s.swap) { const t = h; h = v; v = t }
+    if (s.invX) h = -h
+    if (s.invY) v = -v
+    return [h, v]
+  },
+
+  // Đeo tay trái, màn hình hướng lên, cẳng tay chỉ về phía màn hình máy tính:
+  //   xoay cổ tay trái/phải (quanh trục z) -> ngang ; gập lên/xuống (quanh trục x) -> dọc
+  onGyro(r) {
+    this.gotGyro = true
+    const now = Date.now()
+    let dt = this.lastTs ? (now - this.lastTs) / 1000 : 0.02
+    this.lastTs = now
+    if (dt > 0.1) dt = 0.02
+    const gain = 220 * this.app.settings.sens   // px trên radian
+    const h = -accel(r.z, 0.035, gain) * dt
+    const v = -accel(r.x, 0.035, gain) * dt
+    const m = this.mapAxes(h, v)
+    this.mover.add(m[0], m[1])
+  },
+
+  // Chế độ dự phòng: nghiêng tay như cần điều khiển (joystick)
+  onAccel(r) {
+    const k = 0.9 * this.app.settings.sens
+    const h = accel(r.x, 1.2, k * 0.5)
+    const v = -accel(r.y, 1.2, k * 0.5)
+    const m = this.mapAxes(h, v)
+    this.mover.add(m[0], m[1])
+  },
+
+  /* ---------- nút ---------- */
+  clickL() {
+    if (this.dragging) { this.release(); return }
+    this.mover.flush()
+    this.app.send({ t: 'b', b: 'l', a: 'c' })
+    buzz(vibrator)
+  },
+  clickR() {
+    this.mover.flush()
+    this.app.send({ t: 'b', b: 'r', a: 'c' })
+    buzz(vibrator)
+  },
+  toggleDrag() {
+    if (this.dragging) { this.release(); return }
+    this.mover.flush()
+    this.dragging = true
+    this.app.send({ t: 'b', b: 'l', a: 'd' })
+    buzz(vibrator)
+  },
+  release() {
+    this.mover.flush()
+    this.dragging = false
+    this.app.send({ t: 'b', b: 'l', a: 'u' })
+  },
+  wheel(v) {
+    this.app.send({ t: 'w', v: v })
+  },
+  toggleRun() {
+    this.running = !this.running
+    if (this.running) this.startSensor()
+    else this.stopSensor()
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.status { margin-top: 30px; font-size: 15px; color: #b0bec5; width: 176px; text-align: center; }
+.src { font-size: 13px; color: #78909c; margin-bottom: 6px; }
+.btn { width: 176px; border-radius: 24px; margin-bottom: 8px; flex-direction: column; align-items: center; justify-content: center; }
+.left { height: 150px; background-color: #1e88e5; }
+.drag { background-color: #c62828; }
+.right { height: 70px; background-color: #37474f; }
+.toggle { height: 56px; }
+.run { background-color: #455a64; }
+.pause { background-color: #2e7d32; }
+.row { width: 176px; height: 56px; flex-direction: row; justify-content: space-between; margin-bottom: 8px; }
+.small { width: 84px; height: 56px; border-radius: 20px; background-color: #263238; align-items: center; justify-content: center; }
+.big { font-size: 30px; color: #ffffff; font-weight: bold; }
+.mid { font-size: 20px; color: #ffffff; }
+.hint { font-size: 13px; color: #e3f2fd; margin-top: 4px; }
+</style>

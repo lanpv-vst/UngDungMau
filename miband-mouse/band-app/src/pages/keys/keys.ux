@@ -1,0 +1,83 @@
+<template>
+  <div class="page">
+    <text class="title">Phím tắt / Media</text>
+    <scroll class="list" scroll-y="true">
+      <div class="sec"><text class="st">Trình chiếu</text></div>
+      <div class="row">
+        <div class="b big" @click="key('LEFT')"><text class="t">◀</text></div>
+        <div class="b big" @click="key('RIGHT')"><text class="t">▶</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="key('F5')"><text class="t">F5</text></div>
+        <div class="b" @click="key('ESC')"><text class="t">Esc</text></div>
+      </div>
+
+      <div class="sec"><text class="st">Điều hướng</text></div>
+      <div class="row">
+        <div class="b" @click="key('UP')"><text class="t">↑</text></div>
+        <div class="b" @click="key('DOWN')"><text class="t">↓</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="key('TAB')"><text class="t">Tab</text></div>
+        <div class="b" @click="key('ENTER')"><text class="t">Enter</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="key('PAGEUP')"><text class="t">PgUp</text></div>
+        <div class="b" @click="key('PAGEDOWN')"><text class="t">PgDn</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="combo('TAB', 'ALT')"><text class="t">Alt+Tab</text></div>
+        <div class="b" @click="key('GUI')"><text class="t">⊞ Win</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="combo('C', 'CTRL')"><text class="t">Ctrl+C</text></div>
+        <div class="b" @click="combo('V', 'CTRL')"><text class="t">Ctrl+V</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="combo('Z', 'CTRL')"><text class="t">Ctrl+Z</text></div>
+        <div class="b" @click="combo('F4', 'ALT')"><text class="t">Alt+F4</text></div>
+      </div>
+
+      <div class="sec"><text class="st">Media</text></div>
+      <div class="row">
+        <div class="b" @click="media('PREV')"><text class="t">⏮</text></div>
+        <div class="b" @click="media('NEXT')"><text class="t">⏭</text></div>
+      </div>
+      <div class="row">
+        <div class="b wide" @click="media('PLAY')"><text class="t">⏯ Phát/Dừng</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="media('VOLDOWN')"><text class="t">🔉</text></div>
+        <div class="b" @click="media('VOLUP')"><text class="t">🔊</text></div>
+      </div>
+      <div class="row">
+        <div class="b wide" @click="media('MUTE')"><text class="t">🔇 Tắt tiếng</text></div>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator'
+import { buzz } from '../../common/motion.js'
+
+export default {
+  onInit() { this.app = this.$app.$def },
+  key(k) { this.app.send({ t: 'k', k: k }); buzz(vibrator) },
+  combo(k, mod) { this.app.send({ t: 'k', k: k, m: [mod] }); buzz(vibrator) },
+  media(u) { this.app.send({ t: 'c', u: u }); buzz(vibrator) }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.title { margin-top: 30px; margin-bottom: 6px; font-size: 17px; color: #ffffff; }
+.list { width: 192px; flex: 1; flex-direction: column; align-items: center; }
+.sec { width: 176px; height: 28px; margin-top: 6px; }
+.st { font-size: 14px; color: #ce93d8; }
+.row { width: 176px; height: 54px; margin-bottom: 6px; flex-direction: row; justify-content: space-between; }
+.b { width: 85px; height: 54px; border-radius: 16px; background-color: #37474f; align-items: center; justify-content: center; }
+.big { background-color: #6a1b9a; }
+.wide { width: 176px; }
+.t { font-size: 17px; color: #ffffff; }
+</style>

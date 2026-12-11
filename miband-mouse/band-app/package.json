@@ -1,0 +1,13 @@
+{
+  "name": "bandmouse-vela",
+  "version": "1.0.0",
+  "description": "BandMouse - chuot con quay / touchpad / ban phim tren Xiaomi Smart Band 9 (Xiaomi Vela quick app)",
+  "scripts": {
+    "start": "aiot server --watch",
+    "build": "aiot build",
+    "release": "aiot release"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "^2.0.0"
+  }
+}
