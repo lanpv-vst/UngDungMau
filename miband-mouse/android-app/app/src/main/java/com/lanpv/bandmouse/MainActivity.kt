@@ -8,7 +8,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.CompoundButton
 import android.widget.RadioGroup
+import android.net.Uri
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ListView
@@ -47,6 +49,11 @@ class MainActivity : AppCompatActivity() {
             toast("Chọn BandMouse → Bật")
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        findViewById<Button>(R.id.btnRestricted).setOnClickListener {
+            toast("Bấm ⋮ góc trên phải → Cho phép chế độ cài đặt bị hạn chế")
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+        setupMediaControls()
         rgTarget.check(if (getSharedPreferences("cfg", MODE_PRIVATE).getString("target", "phone") == "pc") R.id.rbPc else R.id.rbPhone)
         rgTarget.setOnCheckedChangeListener { _, id ->
             val t = if (id == R.id.rbPc) CommandRouter.Target.PC else CommandRouter.Target.PHONE
@@ -86,6 +93,24 @@ class MainActivity : AppCompatActivity() {
             val dev = s.hid.bondedDevices()[pos]
             s.hid.connect(dev)
             toast("Đang nối ${dev.name}...")
+        }
+    }
+
+    private fun setupMediaControls() {
+        val c = getSharedPreferences("cfg", MODE_PRIVATE)
+        val apply = { BridgeService.instance?.applyMedia(); Unit }
+        fun bindSwitch(id: Int, key: String, def: Boolean) {
+            val sw = findViewById<CompoundButton>(id)
+            sw.isChecked = c.getBoolean(key, def)
+            sw.setOnCheckedChangeListener { _, on -> c.edit().putBoolean(key, on).apply(); apply() }
+        }
+        bindSwitch(R.id.swMedia, "media_on", true)
+        bindSwitch(R.id.swMediaVol, "media_vol", false)
+        bindSwitch(R.id.swMediaKeep, "media_keep", true)
+        val rg = findViewById<RadioGroup>(R.id.rgProfile)
+        rg.check(if (c.getString("media_profile", "video") == "read") R.id.rbRead else R.id.rbVideo)
+        rg.setOnCheckedChangeListener { _, id ->
+            c.edit().putString("media_profile", if (id == R.id.rbRead) "read" else "video").apply(); apply()
         }
     }
 

@@ -55,6 +55,22 @@ class BridgeService : Service() {
     private var band: BandLink? = null
     private lateinit var router: CommandRouter
     private var msgCount = 0
+    private val media by lazy { MediaRemote(this) }
+
+    /** Bật/tắt chế độ "nút nhạc trên Band" theo cài đặt đã lưu. */
+    fun applyMedia() {
+        val c = getSharedPreferences("cfg", MODE_PRIVATE)
+        if (c.getBoolean("media_on", true)) {
+            media.start(
+                if (c.getString("media_profile", "video") == "read") MediaRemote.Profile.READ else MediaRemote.Profile.VIDEO,
+                useVolume = c.getBoolean("media_vol", false),
+                keepPriority = c.getBoolean("media_keep", true)
+            )
+        } else {
+            media.stop()
+            addLog("Điều khiển bằng nút nhạc: TẮT")
+        }
+    }
 
     /** Đích điều khiển: mặc định là CHÍNH điện thoại này. */
     var target: CommandRouter.Target
@@ -79,6 +95,7 @@ class BridgeService : Service() {
             updateNotification()
         }
         router = CommandRouter(hid, { target }, { target = it }) { sendStatus() }
+        applyMedia()
         hid.start()
         connectBand()
     }
@@ -120,6 +137,7 @@ class BridgeService : Service() {
 
     override fun onDestroy() {
         band?.close()
+        media.stop()
         hid.stop()
         instance = null
         hidText = "HID: tắt"; bandText = "Band: chưa nối"

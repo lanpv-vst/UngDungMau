@@ -4,7 +4,38 @@
 đọc báo (tự cuộn), vuốt ảnh ngang/dọc, thả tim, Back/Home, con trỏ nổi.
 **Phụ:** chuyển đích sang máy tính (Fedora Linux, Windows, macOS...) để dùng làm chuột/bàn phím Bluetooth.
 
-## Điều khiển điện thoại (mặc định)
+## Cách nhanh nhất: dùng nút nhạc trên Band (Notify for Xiaomi / Mi Fitness) – không cần cài .rpk
+
+BandMouse giả làm một **trình phát nhạc**. Màn hình **Nhạc** sẵn có trên Mi Band 9 (do Notify, Mi Fitness hoặc Gadgetbridge
+điều khiển) sẽ bấm vào trình phát này, và BandMouse đổi các nút thành thao tác trên điện thoại:
+
+| Nút nhạc trên Band | Chế độ **Lướt video** | Chế độ **Đọc báo / FB** |
+|---|---|---|
+| ⏭ | vuốt lên (video tiếp) | cuộn xuống nửa trang |
+| ⏮ | vuốt xuống (video trước) | cuộn lên nửa trang |
+| ⏯ | chạm giữa màn hình (dừng/phát) | bật/tắt tự cuộn |
+| Âm lượng +/− (tuỳ chọn) | cuộn ngắn lên/xuống | cuộn ngắn lên/xuống |
+
+Cài đặt:
+1. Cài APK → mở BandMouse → bấm **Bắt đầu**.
+2. Bật Trợ năng cho BandMouse (xem mục "Cài đặt bị hạn chế" bên dưới nếu bị chặn).
+3. Trong Notify: bật **điều khiển nhạc** cho Band.
+4. Trên Band mở **Nhạc** → sẽ thấy "BandMouse · Lướt video" → bấm ⏭.
+
+Nếu đang có app nhạc khác (Spotify, YouTube...) phát thật, Band có thể điều khiển app đó thay vì BandMouse.
+Khi đó hãy tạm dừng app nhạc kia, hoặc bật "Giữ ưu tiên".
+
+## Lỗi "Chế độ cài đặt bị hạn chế" khi bật Trợ năng (Android 13+)
+
+Android chặn quyền Trợ năng với app cài từ file tải về (Zalo, Drive, trình duyệt...). Cách mở:
+1. Thử bật Trợ năng một lần (để hiện thông báo bị chặn) → OK.
+2. **Cài đặt → Ứng dụng → BandMouse** (hoặc bấm nút "Bị báo cài đặt bị hạn chế?" trong app).
+3. Bấm **⋮** ở góc trên bên phải → **Cho phép chế độ cài đặt bị hạn chế** → xác nhận bằng vân tay/mã PIN.
+4. Quay lại **Hỗ trợ tiếp cận → BandMouse → Bật**.
+
+Nếu không thấy nút ⋮: gỡ app rồi cài lại bằng `adb install` từ máy tính. App cài qua adb không bị chặn.
+
+## Điều khiển điện thoại bằng app BandMouse trên Band (.rpk)
 
 Trên điện thoại, BandMouse dùng **dịch vụ Trợ năng** của Android để tự thực hiện thao tác vuốt và chạm,
 giống như ngón tay bạn chạm vào màn hình. Không cần root, không cần ghép đôi Bluetooth gì thêm.

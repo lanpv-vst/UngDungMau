@@ -1,12 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout
+    android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:padding="16dp">
 
     <TextView android:id="@+id/tvAcc" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textSize="16sp" android:textStyle="bold" android:text="Trợ năng: chưa bật" />
     <Button android:id="@+id/btnAcc" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Bật Trợ năng (để Band điều khiển điện thoại)" />
+    <Button android:id="@+id/btnRestricted" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Bị báo &quot;cài đặt bị hạn chế&quot;? Bấm vào đây" />
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:textSize="16sp" android:textStyle="bold" android:text="① Nút nhạc trên Band (Notify / Mi Fitness)" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp"
+        android:text="Không cần cài gì lên Band. Mở màn hình Nhạc trên Band: ⏭ = vuốt tiếp, ⏮ = vuốt lùi, ⏯ = dừng/phát (Đọc báo: bật/tắt tự cuộn)." />
+    <Switch android:id="@+id/swMedia" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Bật điều khiển bằng nút nhạc" />
+    <RadioGroup android:id="@+id/rgProfile" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <RadioButton android:id="@+id/rbVideo" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="Lướt video" />
+        <RadioButton android:id="@+id/rbRead" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="Đọc báo / FB" />
+    </RadioGroup>
+    <Switch android:id="@+id/swMediaVol" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Nút âm lượng trên Band = cuộn ngắn" />
+    <Switch android:id="@+id/swMediaKeep" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Giữ ưu tiên (phát âm thanh câm)" />
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:textSize="16sp" android:textStyle="bold" android:text="② App BandMouse trên Band (.rpk) / Máy tính" />
 
     <RadioGroup android:id="@+id/rgTarget" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:layout_marginBottom="4dp">
@@ -38,11 +63,10 @@
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
         android:text="Máy tính đã ghép đôi (chạm để nối):" />
-    <ListView android:id="@+id/lvHosts" android:layout_width="match_parent" android:layout_height="140dp" />
+    <ListView android:id="@+id/lvHosts" android:layout_width="match_parent" android:layout_height="120dp" />
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Nhật ký:" />
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <TextView android:id="@+id/tvLog" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="12sp" android:fontFamily="monospace" />
-    </ScrollView>
+    <TextView android:id="@+id/tvLog" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12sp" android:fontFamily="monospace" />
 </LinearLayout>
+</ScrollView>
