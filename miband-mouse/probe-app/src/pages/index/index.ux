@@ -6,6 +6,9 @@
       <text class="h">Gia tốc (sau khi bấm):</text>
       <text class="v">{{acc}}</text>
       <div class="btn" @click="startAcc"><text class="bt">Thử gia tốc</text></div>
+      <text class="h">Thử lần lượt từng cảm biến:</text>
+      <text class="v">{{seq}}</text>
+      <div class="btn" @click="startSeq"><text class="bt">Thử tất cả (~1 phút)</text></div>
       <text class="note">Chỉ liệt kê tên hàm, không gọi hàm lạ. Chụp màn hình (cuộn hết) gửi anh.</text>
     </scroll>
   </div>
@@ -51,7 +54,7 @@ const NAMES = ['@system.sensor', '@service.health', '@system.health', '@service.
   '@system.motion', '@service.sport', '@system.sport', '@service.gesture', '@system.gesture']
 
 export default {
-  private: { out: '...', acc: '-' },
+  private: { out: '...', acc: '-', seq: '-' },
   onShow() {
     try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
     this.out = NAMES.map((n) => n + ' → ' + load(n)).join('\n\n') + '\n\n[nạp qua: ' + reqSrc + ']'
@@ -76,6 +79,46 @@ export default {
         (last ? '\n' + JSON.stringify(last) : '') + (err ? '\n' + err : '')
     }, 400)
   },
+  startSeq() {
+    if (this.seqOn) return
+    this.seqOn = true
+    const s = require('@system.sensor')
+    const list = ['Compass', 'StepCounter', 'HeartRate', 'Light', 'Pressure', 'Proximity', 'Accelerometer']
+    const res = {}
+    const show = () => {
+      this.seq = list.map((k) => k + ': ' + (res[k] || '...')).join('\n')
+    }
+    let i = 0
+    const next = () => {
+      if (i >= list.length) { this.seqOn = false; show(); return }
+      const k = list[i]
+      const st = { n: 0, last: null, err: '' }
+      const sub = s['subscribe' + k]
+      if (typeof sub !== 'function') { res[k] = 'không có hàm'; i++; next(); return }
+      try {
+        const opt = {
+          callback: (d) => { st.n++; st.last = d },
+          fail: (d, c) => { st.err = 'fail ' + c + ' ' + JSON.stringify(d) }
+        }
+        if (k === 'Accelerometer') opt.interval = 'normal'
+        sub.call(s, opt)
+      } catch (e) { st.err = 'ngoại lệ ' + (e && e.message) }
+      const t = setInterval(() => {
+        res[k] = 'n=' + st.n + (st.last ? ' ' + JSON.stringify(st.last).slice(0, 60) : '') + (st.err ? ' ' + st.err : '')
+        show()
+      }, 500)
+      setTimeout(() => {
+        clearInterval(t)
+        res[k] = 'n=' + st.n + (st.last ? ' ' + JSON.stringify(st.last).slice(0, 60) : '') + (st.err ? ' ' + st.err : '')
+        try { s['unsubscribe' + k]() } catch (e) {}
+        i++
+        setTimeout(next, 2000)   // chờ huỷ xong (huỷ là bất đồng bộ)
+      }, 6000)
+    }
+    show()
+    next()
+  },
+
   onHide() {
     if (this.tm) clearInterval(this.tm)
     try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
