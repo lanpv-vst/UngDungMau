@@ -67,12 +67,13 @@ export default {
     this.mover.start()
     this.base = null
     this.acc = createAccel((x, y, z) => this.onAccel(x, y, z))
+    this.accT0 = Date.now()
     this.acc.start()
     this.srcText = 'Nghiêng tay để di chuyển'
     this.calTimer = setInterval(() => {
       const st = this.acc ? this.acc.stats() : null
       if (st && st.count === 0) {
-        this.srcText = st.interval === 'mặc định'
+        this.srcText = (Date.now() - this.accT0 > 8000)
           ? 'Band không cho đọc cảm biến – dùng Touchpad'
           : 'Đang dò cảm biến (' + st.interval + ')'
       }
