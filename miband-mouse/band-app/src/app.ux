@@ -20,7 +20,8 @@
  * phone -> band:
  *   {t:'st', tgt:'phone'|'pc', acc:true|false, hid:'connected'|'registered'|'off', host:'Tên máy'}
  */
-import interconnect from '@system.interconnect'
+// require() thay vì import: một số firmware trả về bản bọc thiếu hàm khi dùng import
+const interconnect = require('@system.interconnect')
 import storage from '@system.storage'
 
 const DEFAULT_SETTINGS = { sens: 3, invX: false, invY: false, swap: false, src: 'gyro' }

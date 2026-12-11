@@ -22,6 +22,21 @@ Kiểm tra: `node -v` (cần ≥ 18), `java -version` (cần ≥ 17), `adb versi
 
 ---
 
+## Phần 0b – Tạo khoá ký DÙNG CHUNG (bắt buộc để Band nói chuyện được với điện thoại)
+
+Kênh interconnect của Xiaomi **chỉ hoạt động khi APK và .rpk ký cùng một chứng chỉ**.
+Nếu khác chứng chỉ, SDK lặng lẽ từ chối và không báo lỗi gì; demo chính thức của Xiaomi cũng ký cả hai bằng một khoá.
+
+```bash
+cd ~/UngDungMau/miband-mouse
+bash tools/make-keys.sh
+```
+Lệnh này tạo `band-app/sign/{debug,release}/*.pem` (ký .rpk) và `android-app/bandmouse.p12` + `keystore.properties` (ký APK).
+**Cất kỹ các file này.** Nếu em dùng bộ khoá anh gửi kèm (`bandmouse-keys.zip`), giải nén vào thư mục `miband-mouse/`
+thay vì chạy lệnh trên. Như vậy em build lại sau này vẫn khớp với các app đã cài.
+
+---
+
 ## Phần 1 – Build file `.rpk` cho Mi Band 9
 
 ```bash
@@ -88,8 +103,13 @@ flatpak run com.google.AndroidStudio
 *Open* → chọn thư mục `miband-mouse/android-app` → chờ đồng bộ Gradle → menu **Build → Build App Bundle(s)/APK(s) → Build APK(s)**.
 
 ### Thêm SDK Xiaomi Wear (để app nối được với Band)
-1. Tải file `.aar` "Xiaomi Wear third-party SDK" từ trang Xiaomi Developer.
-2. Chép vào `android-app/app/libs/`.
+1. Tải bộ demo chính thức và lấy file `.aar`:
+   ```bash
+   cd ~/UngDungMau/miband-mouse/android-app/app/libs
+   curl -LO https://cdn.cnbj3-fusion.fds.api.mi-img.com/quickapp-vela/interconnect_dev_test_demo.zip
+   unzip -j interconnect_dev_test_demo.zip 'interconnect_dev_test_demo/libs/*.aar' -d .
+   rm interconnect_dev_test_demo.zip
+   ```
 3. Chạy lại `./gradlew assembleDebug`.
 
 Gradle tự nhận ra file `.aar`:
@@ -129,6 +149,19 @@ Thử nút **"Thử (không cần Band)"** rồi mở TikTok trong 3 giây: vide
 ---
 
 ## Phần 4 – Cài `.rpk` lên Mi Band 9
+
+**Điều kiện để app trên Band nối được với điện thoại:**
+1. Band phải được ghép đôi với **Mi Fitness (Xiaomi Mi Fitness / 小米运动健康)**. Kênh interconnect đi qua Mi Fitness.
+   Notify for Xiaomi **không** chuyển tiếp kênh này. Nếu Notify đang giữ kết nối riêng với Band (không qua Mi Fitness),
+   app trên Band sẽ không nối được. Chế độ nút nhạc vẫn dùng được với Notify.
+2. APK và .rpk cùng chứng chỉ (Phần 0b).
+3. Cùng tên gói `com.lanpv.bandmouse` ở cả hai phía (đã đặt sẵn).
+4. Firmware: có báo cáo cho thấy firmware **Global** của Band 9 đã tắt dịch vụ cài app bên thứ ba,
+   còn firmware **CN** (Trung Quốc) thì vẫn cài được. Anh chưa kiểm chứng điều này.
+
+Kiểm tra trong app điện thoại: dòng **Band:** phải lần lượt hiện "Đã nối Band", rồi
+"Đã nhận tin đầu tiên từ app BandMouse trên Band ✓" sau khi em mở BandMouse trên Band.
+
 
 Xiaomi **chưa mở** việc cài app bên thứ ba lên Mi Band 9 cho người dùng thường. Hiện có các hướng sau:
 

@@ -80,6 +80,7 @@ class BridgeService : Service() {
             getSharedPreferences("cfg", MODE_PRIVATE).edit()
                 .putString("target", if (v == CommandRouter.Target.PC) "pc" else "phone").apply()
             addLog(if (v == CommandRouter.Target.PC) "Đích: MÁY TÍNH (Bluetooth HID)" else "Đích: ĐIỆN THOẠI")
+            if (v == CommandRouter.Target.PC) hid.start() else hid.pause()
             sendStatus()
         }
 
@@ -96,7 +97,7 @@ class BridgeService : Service() {
         }
         router = CommandRouter(hid, { target }, { target = it }) { sendStatus() }
         applyMedia()
-        hid.start()
+        if (target == CommandRouter.Target.PC) hid.start()
         connectBand()
     }
 

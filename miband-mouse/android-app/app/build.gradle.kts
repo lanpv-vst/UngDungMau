@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,7 +7,14 @@ plugins {
 
 // Có file SDK Xiaomi Wear (.aar) trong app/libs/ thì dùng BandLink thật, chưa có thì dùng bản giả
 // để app vẫn build và thử được (Trợ năng, Bluetooth HID).
-val hasXiaomiSdk = file("libs").listFiles()?.any { it.name.endsWith(".aar") } == true
+val xiaomiAars = file("libs").listFiles()?.filter { it.name.endsWith(".aar") } ?: emptyList()
+val hasXiaomiSdk = xiaomiAars.isNotEmpty()
+
+// Khoá ký dùng chung với .rpk (tạo bằng tools/make-keys.sh). Không có thì dùng khoá debug mặc định
+// -> app vẫn chạy, nhưng Band KHÔNG nối được qua interconnect.
+val keyProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
 
 android {
     // PHẢI trùng "package" trong band-app/src/manifest.json để kênh interconnect nhận ra nhau
@@ -20,10 +29,26 @@ android {
         versionName = "1.0.0"
     }
 
+    if (keyProps.getProperty("storeFile") != null) {
+        signingConfigs.create("shared") {
+            storeFile = rootProject.file(keyProps.getProperty("storeFile"))
+            storePassword = keyProps.getProperty("storePassword")
+            keyAlias = keyProps.getProperty("keyAlias")
+            keyPassword = keyProps.getProperty("keyPassword")
+            storeType = "pkcs12"
+        }
+    }
+
     sourceSets["main"].java.srcDir(if (hasXiaomiSdk) "src/xiaomi/java" else "src/nosdk/java")
 
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfigs.findByName("shared")?.let { signingConfig = it }
+        }
+        debug {
+            signingConfigs.findByName("shared")?.let { signingConfig = it }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -34,7 +59,8 @@ android {
 
 dependencies {
     // Xiaomi Wear third-party SDK (file .aar tải từ trang dev.mi.com, đặt vào app/libs/)
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
+    // dùng files() thay vì fileTree(): fileTree với .aar có lúc không được đóng gói vào dex
+    xiaomiAars.forEach { implementation(files(it)) }
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.media:media:1.7.0")

@@ -11,3 +11,5 @@ band-app/sign/
 out/
 *.keystore
 *.jks
+*.p12
+android-app/keystore.properties

@@ -2,6 +2,7 @@ package com.lanpv.bandmouse
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothHidDeviceAppQosSettings
@@ -45,6 +46,7 @@ class HidPeripheral(private val ctx: Context, private val onState: (State, Strin
 
     /* ---------------- đăng ký profile ---------------- */
     fun start() {
+        if (hid != null) { register(); return }
         val a = adapter ?: run { onState(State.OFF, "Máy không có Bluetooth"); return }
         if (!a.isEnabled) { onState(State.OFF, "Bluetooth đang tắt"); return }
         a.getProfileProxy(ctx, object : BluetoothProfile.ServiceListener {
@@ -77,13 +79,19 @@ class HidPeripheral(private val ctx: Context, private val onState: (State, Strin
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
             if (!registered) { setState(State.OFF, "HID đã huỷ đăng ký"); return }
             setState(State.REGISTERED, "Đã đăng ký HID – chờ máy tính kết nối")
-            // tự nối lại máy tính lần trước nếu có
-            pluggedDevice?.let { hid?.connect(it) }
+            // tự nối lại máy tính lần trước nếu có (bỏ qua đồng hồ/vòng tay)
+            pluggedDevice?.takeIf { !isWearable(it) }?.let { hid?.connect(it) }
         }
 
         override fun onConnectionStateChanged(device: BluetoothDevice, st: Int) {
             when (st) {
                 BluetoothProfile.STATE_CONNECTED -> {
+                    if (isWearable(device)) {
+                        // Mi Band / đồng hồ không phải máy tính: không cho nối HID
+                        hid?.disconnect(device)
+                        setState(State.REGISTERED, "Bỏ qua ${device.name} (không phải máy tính)")
+                        return
+                    }
                     host = device
                     startTicker()
                     setState(State.CONNECTED, "Đã nối: ${device.name ?: device.address}")
@@ -118,8 +126,25 @@ class HidPeripheral(private val ctx: Context, private val onState: (State, Strin
         onState(s, msg)
     }
 
+    private fun isWearable(d: BluetoothDevice): Boolean {
+        val major = d.bluetoothClass?.majorDeviceClass
+        val name = (d.name ?: "").lowercase()
+        return major == BluetoothClass.Device.Major.WEARABLE || major == BluetoothClass.Device.Major.HEALTH ||
+            name.contains("band") || name.contains("watch")
+    }
+
+    /** Tắt vai trò HID (khi chỉ điều khiển điện thoại) nhưng giữ để bật lại được. */
+    fun pause() {
+        stopTicker()
+        host?.let { hid?.disconnect(it) }
+        host = null
+        try { hid?.unregisterApp() } catch (_: Exception) {}
+        setState(State.OFF, "tắt (đang điều khiển điện thoại)")
+    }
+
     /** Chủ động nối tới một máy tính đã ghép đôi. */
     fun connect(device: BluetoothDevice) {
+        if (state == State.OFF) start()
         hid?.connect(device)
     }
 

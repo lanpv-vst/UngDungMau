@@ -14,8 +14,8 @@ import com.xiaomi.xms.wearable.message.OnMessageReceivedListener
  *
  * Điều kiện để kênh mở được:
  *  - Điện thoại đã cài Mi Fitness và đang nối với Band.
- *  - applicationId của app Android == "package" của quick app trên Band
- *    và chữ ký (fingerprint) app Android đã khai báo khi đăng ký trên Xiaomi Developer.
+ *  - applicationId của app Android == "package" của quick app trên Band.
+ *  - APK và .rpk ký bằng CÙNG một chứng chỉ (tools/make-keys.sh). Sai chứng chỉ -> SDK im lặng từ chối.
  */
 class BandLink(
     ctx: Context,
@@ -29,6 +29,7 @@ class BandLink(
     private var nodeId: String? = null
 
     private val listener = OnMessageReceivedListener { _, bytes ->
+        if (firstMsg) { firstMsg = false; onState("Đã nhận tin đầu tiên từ app BandMouse trên Band ✓") }
         onMessage(String(bytes, Charsets.UTF_8))
     }
 
@@ -49,7 +50,7 @@ class BandLink(
         authApi.checkPermission(id, Permission.DEVICE_MANAGER)
             .addOnSuccessListener { granted ->
                 if (granted) attach(id, name)
-                else authApi.requestPermission(id, Permission.DEVICE_MANAGER)
+                else authApi.requestPermission(id, Permission.DEVICE_MANAGER, Permission.NOTIFY)
                     .addOnSuccessListener { attach(id, name) }
                     .addOnFailureListener { e -> onState("Chưa cấp quyền: ${e.message}") }
             }
@@ -67,8 +68,10 @@ class BandLink(
                     else onState("Band chưa cài quick app BandMouse")
                 }
             }
-            .addOnFailureListener { e -> onState("Không mở được kênh tin nhắn: ${e.message}") }
+            .addOnFailureListener { e -> onState("Không mở được kênh tin nhắn (sai chữ ký APK/.rpk?): ${e.message}") }
     }
+
+    private var firstMsg = true
 
     fun send(json: String) {
         val id = nodeId ?: return
