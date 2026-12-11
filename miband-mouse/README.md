@@ -1,9 +1,39 @@
-# BandMouse – Chuột con quay, touchpad và bàn phím trên Xiaomi Smart Band 9
+# BandMouse – Dùng Mi Band 9 điều khiển điện thoại (và máy tính)
+
+**Mục đích chính:** đeo Mi Band 9 để điều khiển **chính chiếc điện thoại** của bạn: lướt TikTok, newsfeed Facebook,
+đọc báo (tự cuộn), vuốt ảnh ngang/dọc, thả tim, Back/Home, con trỏ nổi.
+**Phụ:** chuyển đích sang máy tính (Fedora Linux, Windows, macOS...) để dùng làm chuột/bàn phím Bluetooth.
+
+## Điều khiển điện thoại (mặc định)
+
+Trên điện thoại, BandMouse dùng **dịch vụ Trợ năng** của Android để tự thực hiện thao tác vuốt và chạm,
+giống như ngón tay bạn chạm vào màn hình. Không cần root, không cần ghép đôi Bluetooth gì thêm.
+
+Trang **📱 Lướt điện thoại** trên Band:
+
+| Thao tác trên Band | Điện thoại làm gì | Dùng cho |
+|---|---|---|
+| Vuốt lên ở ô xanh / nút **▲ Tiếp** | vuốt lên | TikTok/Reels video tiếp, cuộn newsfeed xuống |
+| Vuốt xuống / **▼ Trước** | vuốt xuống | video trước, cuộn lên |
+| Vuốt trái/phải / **⇠ Ảnh  Ảnh ⇢** | vuốt ngang | lật ảnh album, story, tab |
+| Chạm 1 lần | chạm giữa màn hình | dừng/phát video |
+| Chạm 2 lần / **❤ Tim** | chạm đúp | thả tim TikTok/Instagram |
+| **◀ Back  ⌂ Home  ▣ Đa nhiệm** | nút điều hướng | |
+| **Tự cuộn** tắt/chậm/vừa/nhanh | tự cuộn đều | đọc báo, đọc truyện không chạm tay |
+| **Hất cổ tay** (bật) | hất lên = video tiếp, hất xuống = video trước | xem TikTok rảnh tay |
+
+Các trang khác khi đích là **điện thoại**:
+- **Chuột bay / Touchpad**: hiện một **con trỏ nổi** màu xanh trên điện thoại. Click = chạm tại con trỏ,
+  nút phải = nhấn giữ, kéo thả = vuốt từ điểm đầu tới điểm cuối, dải cuộn = cuộn chậm để đọc.
+- **Bàn phím**: gõ vào ô đang nhập (ô tìm kiếm, bình luận...). ↵ = gửi/tìm, ⌫ = xoá (khi không ở ô nhập thì là Back).
+- **Phím tắt/Media**: ◀ ▶ = vuốt ảnh, ↑ ↓ = cuộn, Esc = Back, ⊞ = Home, Alt+Tab = đa nhiệm, nút media/âm lượng điều khiển nhạc trên điện thoại.
+
+Chuyển đích: trên Band chạm **⇄ Đích: Điện thoại/Máy tính** ở màn hình chính, hoặc chọn trong app điện thoại.
 
 Ý tưởng giống **WearMouse** / **SWAMI** (biến đồng hồ Wear OS thành chuột, touchpad, bàn phím Bluetooth),
 nhưng làm cho **Mi Band 9** (chạy Xiaomi Vela / HyperOS, ứng dụng dạng *quick app* JS).
 
-## Vì sao cần điện thoại làm trung gian?
+## Vì sao (với máy tính) cần điện thoại làm trung gian?
 
 Wear OS cho app dùng `BluetoothHidDevice` nên đồng hồ tự làm chuột được.
 **Mi Band 9 thì không**: quick app trên Vela không được truy cập Bluetooth HID.
@@ -40,14 +70,15 @@ miband-mouse/
 │       ├── manifest.json
 │       ├── app.ux            kết nối interconnect dùng chung + cài đặt
 │       ├── common/motion.js  gom gói chuyển động, đường cong gia tốc
-│       └── pages/            index, airmouse, touchpad, keyboard, keys, settings
+│       └── pages/            index, phone (lướt điện thoại), airmouse, touchpad, keyboard, keys, settings
 └── android-app/              App Android (Kotlin) – cầu nối sang Bluetooth HID
     └── app/src/main/java/com/lanpv/bandmouse/
         ├── HidDescriptor.kt  report descriptor: bàn phím + chuột + media
         ├── HidPeripheral.kt  BluetoothHidDevice, làm mượt chuyển động 125 Hz
         ├── KeyMap.kt         ký tự → mã phím HID
         ├── BandLink.kt       Xiaomi Wear SDK (nhận/gửi tin với Band)
-        ├── CommandRouter.kt  giải mã lệnh JSON
+        ├── PhoneController.kt Trợ năng: vuốt/chạm/con trỏ nổi/tự cuộn trên chính điện thoại
+        ├── CommandRouter.kt  giải mã lệnh JSON, chọn đích điện thoại / máy tính
         ├── BridgeService.kt  dịch vụ foreground
         └── MainActivity.kt   màn hình trạng thái, ghép đôi, thử nghiệm
 ```
@@ -62,17 +93,50 @@ miband-mouse/
 | `{t:'k', c:'a'}` | gõ ký tự |
 | `{t:'k', k:'ENTER', m:['CTRL']}` | phím đặc biệt + phím bổ trợ |
 | `{t:'c', u:'PLAY'}` | media: PLAY, NEXT, PREV, VOLUP, VOLDOWN, MUTE |
-| `{t:'hello'}` | hỏi trạng thái → điện thoại trả `{t:'st', hid, host}` |
+| `{t:'g', d:'up'\|'down'\|'left'\|'right', f, s}` | vuốt trên điện thoại (hướng ngón tay, độ dài f, s=1 vuốt nhanh) |
+| `{t:'tap'}` / `{t:'dtap'}` | chạm / chạm đúp |
+| `{t:'nav', a:'back'\|'home'\|'recents'}` | điều hướng |
+| `{t:'auto', v:0..3}` | tự cuộn |
+| `{t:'tgt', v:'phone'\|'pc'}` | chọn đích |
+| `{t:'hello'}` | hỏi trạng thái → điện thoại trả `{t:'st', tgt, acc, hid, host}` |
 
 ## Cài đặt
 
 ### 1. App Android
+0. Sau khi cài, vào **Cài đặt → Trợ năng → Ứng dụng đã tải → BandMouse → Bật** (hoặc bấm nút "Bật Trợ năng" trong app).
+   Máy Xiaomi/HyperOS: nên vào *Cài đặt → Ứng dụng → BandMouse → Tiết kiệm pin → Không giới hạn* và bật *Tự khởi động*,
+   nếu không hệ thống có thể tắt dịch vụ sau một lúc.
 1. Tải **Xiaomi Wear third-party SDK** (`xms-wearable-lib_*.aar`) từ Xiaomi Developer, chép vào `android-app/app/libs/`.
 2. Mở `android-app/` bằng Android Studio → Build → cài lên điện thoại (Android 9+, đã cài **Mi Fitness** và nối Band).
 3. Mở app → **Bắt đầu** → cấp quyền Bluetooth.
-4. Bấm **Cho máy tính tìm thấy**, trên máy tính vào Bluetooth → thêm thiết bị → chọn tên điện thoại.
+4. (Chỉ khi muốn điều khiển máy tính) Bấm **Cho máy tính tìm thấy**, trên máy tính vào Bluetooth → thêm thiết bị → chọn tên điện thoại.
    Lần sau chỉ cần chạm vào tên máy tính trong danh sách để nối lại.
-5. Nút **Thử chuột** vẽ một hình vuông bằng con trỏ – kiểm tra HID mà chưa cần Band.
+5. Nút **Thử (không cần Band)**: ở chế độ điện thoại sẽ tự vuốt lên sau 3 giây (mở TikTok để xem); ở chế độ máy tính sẽ vẽ hình vuông bằng con trỏ.
+
+### Ghép với máy tính Fedora Linux
+
+Fedora dùng BlueZ, nhận BandMouse như chuột + bàn phím Bluetooth thông thường, không cần driver.
+
+**Cách 1 – GNOME/KDE:** Cài đặt → Bluetooth → bật → chọn tên điện thoại khi nó đang ở chế độ "Cho máy tính tìm thấy".
+
+**Cách 2 – Terminal:**
+```bash
+bluetoothctl
+  power on
+  scan on            # chờ thấy tên điện thoại, ví dụ  XX:XX:XX:XX:XX:XX  Redmi Note 13
+  pair XX:XX:XX:XX:XX:XX
+  trust XX:XX:XX:XX:XX:XX      # để lần sau tự kết nối lại
+  connect XX:XX:XX:XX:XX:XX
+  scan off
+```
+Kiểm tra máy đã nhận thiết bị nhập liệu: `sudo libinput list-devices | grep -A3 BandMouse` hoặc `sudo evtest`.
+
+Nếu ghép được mà không nối được, hoặc nối xong rớt ngay:
+- `sudo systemctl restart bluetooth` rồi `connect` lại.
+- Trong `/etc/bluetooth/input.conf`, giữ `ClassicBondedOnly=true` (mặc định) và nhớ đã `pair` + `trust`.
+  Chỉ đặt `UserspaceHID=true` nếu vẫn lỗi trên BlueZ cũ, sau đó khởi động lại dịch vụ bluetooth.
+- Trên điện thoại chạm vào tên máy Fedora trong danh sách "Máy tính đã ghép đôi" để điện thoại chủ động kết nối.
+
 
 ### 2. Quick app trên Band
 ```bash
@@ -91,6 +155,8 @@ Cài `.rpk` lên Mi Band 9 bằng AIoT-IDE của Xiaomi (chế độ nhà phát 
 - Trễ tổng cộng khoảng 60–120 ms (Band → điện thoại → máy tính); điện thoại tự làm mượt để con trỏ không giật.
 
 ## Giới hạn đã biết
+- Một số app (ngân hàng, vài trò chơi) chặn thao tác từ Trợ năng; TikTok, Facebook, YouTube, Chrome, báo điện tử thì dùng bình thường.
+- Gõ chữ vào điện thoại thay cả nội dung ô nhập (cách Trợ năng hoạt động); ô nhập rất dài có thể bị nhảy con trỏ về cuối.
 - Một số điện thoại (vài máy Samsung/Xiaomi đời cũ) tắt profile `HID_DEVICE` → app sẽ báo "không đăng ký được HID".
 - Tên lớp trong SDK Xiaomi Wear có thể khác giữa các phiên bản; chỉ cần sửa `BandLink.kt`.
 - Quyền dùng con quay cho quick app tuỳ firmware; nếu không có, app tự dùng chế độ nghiêng (gia tốc kế).

@@ -1,0 +1,281 @@
+package com.lanpv.bandmouse
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.media.AudioManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+
+/**
+ * Điều khiển CHÍNH điện thoại bằng Band, thông qua dịch vụ Trợ năng:
+ *  - vuốt lên/xuống/trái/phải (lướt TikTok, Facebook, đọc báo, vuốt ảnh ngang)
+ *  - chạm, chạm đúp (thả tim), Back / Home / Đa nhiệm
+ *  - con trỏ nổi: chuột bay / touchpad trên Band di chuyển con trỏ, click = chạm tại con trỏ
+ *  - tự cuộn khi đọc báo
+ *  - gõ chữ vào ô đang nhập
+ *
+ * Người dùng phải bật: Cài đặt → Trợ năng → Ứng dụng đã tải → BandMouse.
+ */
+class PhoneController : AccessibilityService() {
+
+    companion object {
+        @Volatile var instance: PhoneController? = null
+        val enabled: Boolean get() = instance != null
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var cursorView: View? = null
+    private var cursorParams: WindowManager.LayoutParams? = null
+    private var cx = 0f
+    private var cy = 0f
+    private var dragStart: Pair<Float, Float>? = null
+
+    private var wheelAcc = 0
+    private var autoLevel = 0
+
+    private val w get() = resources.displayMetrics.widthPixels.toFloat()
+    private val h get() = resources.displayMetrics.heightPixels.toFloat()
+
+    override fun onServiceConnected() {
+        instance = this
+        cx = w / 2; cy = h / 2
+        BridgeService.addLog("Trợ năng đã bật – điều khiển điện thoại sẵn sàng")
+    }
+
+    override fun onDestroy() {
+        instance = null
+        main.post { hideCursor() }
+        super.onDestroy()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onInterrupt() {}
+
+    /* ======================= cử chỉ cơ bản ======================= */
+
+    private fun dispatch(path: Path, durationMs: Long) {
+        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
+        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
+
+    /**
+     * Vuốt theo hướng NGÓN TAY. d = up|down|left|right.
+     * frac = độ dài so với màn hình; fast = vuốt nhanh (có quán tính, dùng cho TikTok / lật trang).
+     */
+    fun swipe(d: String, frac: Float = 0.5f, fast: Boolean = true) = main.post {
+        val len = frac.coerceIn(0.05f, 0.8f)
+        val p = Path()
+        val midX = w / 2; val midY = h / 2
+        when (d) {
+            "up" -> { p.moveTo(midX, midY + h * len / 2); p.lineTo(midX, midY - h * len / 2) }
+            "down" -> { p.moveTo(midX, midY - h * len / 2); p.lineTo(midX, midY + h * len / 2) }
+            "left" -> { p.moveTo(midX + w * len / 2 + w * 0.1f, midY); p.lineTo(midX - w * len / 2, midY) }
+            "right" -> { p.moveTo(midX - w * len / 2 - w * 0.1f, midY); p.lineTo(midX + w * len / 2, midY) }
+            else -> return@post
+        }
+        dispatch(p, if (fast) 180 else 450)
+    }
+
+    fun tap(x: Float = w / 2, y: Float = h / 2) = main.post {
+        dispatch(Path().apply { moveTo(x, y) }, 40)
+    }
+
+    /** Chạm đúp (thả tim TikTok/Instagram). */
+    fun doubleTap(x: Float = w / 2, y: Float = h / 2) = main.post {
+        val b = GestureDescription.Builder()
+        b.addStroke(GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 40))
+        b.addStroke(GestureDescription.StrokeDescription(Path().apply { moveTo(x + 1, y + 1) }, 120, 40))
+        dispatchGesture(b.build(), null, null)
+    }
+
+    fun longPress(x: Float = cx, y: Float = cy) = main.post {
+        dispatch(Path().apply { moveTo(x, y) }, 700)
+    }
+
+    fun nav(a: String) {
+        when (a) {
+            "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
+            "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
+            "recents" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+            "notif" -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+            "lock" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+            "shot" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
+        }
+    }
+
+    /* ======================= cuộn bánh xe ======================= */
+
+    /** Gom các nấc cuộn trong 120 ms rồi vuốt một lần (vuốt chậm, không quán tính -> đọc báo dễ). */
+    fun wheel(v: Int) = main.post {
+        val first = wheelAcc == 0
+        wheelAcc += v
+        if (first) main.postDelayed({
+            val n = wheelAcc; wheelAcc = 0
+            if (n != 0) swipe(if (n < 0) "up" else "down", (0.12f * kotlin.math.abs(n)).coerceAtMost(0.7f), fast = false)
+        }, 120)
+    }
+
+    /** Tự cuộn khi đọc: level 0 = tắt, 1..3 = chậm..nhanh. */
+    fun autoScroll(level: Int) = main.post {
+        autoLevel = level.coerceIn(0, 3)
+        main.removeCallbacks(autoTick)
+        if (autoLevel > 0) main.postDelayed(autoTick, 500)
+        BridgeService.addLog(if (autoLevel == 0) "Tắt tự cuộn" else "Tự cuộn mức $autoLevel")
+    }
+
+    private val autoTick = object : Runnable {
+        override fun run() {
+            if (autoLevel == 0) return
+            swipe("up", 0.18f, fast = false)
+            main.postDelayed(this, longArrayOf(0, 4000, 2500, 1400)[autoLevel])
+        }
+    }
+
+    /* ======================= con trỏ nổi ======================= */
+
+    fun moveCursor(dx: Int, dy: Int) = main.post {
+        showCursor()
+        val k = resources.displayMetrics.density * 0.9f   // đổi đơn vị Band -> pixel điện thoại
+        cx = (cx + dx * k).coerceIn(0f, w - 1)
+        cy = (cy + dy * k).coerceIn(0f, h - 1)
+        placeCursor()
+    }
+
+    fun button(mask: Int, action: Char) = main.post {
+        when {
+            mask == 2 -> { if (action != 'u') longPress() }          // phải = nhấn giữ
+            action == 'd' -> dragStart = cx to cy
+            action == 'u' -> {
+                val s = dragStart ?: return@post
+                dragStart = null
+                dispatch(Path().apply { moveTo(s.first, s.second); lineTo(cx, cy) }, 500)
+            }
+            else -> {
+                // ẩn con trỏ trong lúc chạm để không che điểm chạm
+                tap(cx, cy)
+            }
+        }
+    }
+
+    private fun showCursor() {
+        main.removeCallbacks(hideRunnable)
+        main.postDelayed(hideRunnable, 6000)
+        if (cursorView != null) return
+        val size = (resources.displayMetrics.density * 22).toInt()
+        val v = object : View(this) {
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCC1E88E5.toInt() }
+            val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = 4f }
+            override fun onDraw(c: Canvas) {
+                val r = width / 2f - 3
+                c.drawCircle(width / 2f, height / 2f, r, fill)
+                c.drawCircle(width / 2f, height / 2f, r, ring)
+            }
+        }
+        val lp = WindowManager.LayoutParams(
+            size, size,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
+        cursorView = v; cursorParams = lp
+        placeCursor()
+    }
+
+    private fun placeCursor() {
+        val v = cursorView ?: return
+        val lp = cursorParams ?: return
+        lp.x = (cx - lp.width / 2).toInt(); lp.y = (cy - lp.height / 2).toInt()
+        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(v, lp)
+    }
+
+    private val hideRunnable = Runnable { hideCursor() }
+
+    private fun hideCursor() {
+        cursorView?.let { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(it) }
+        cursorView = null
+    }
+
+    /* ======================= gõ chữ & phím ======================= */
+
+    private fun focusedInput(): AccessibilityNodeInfo? =
+        rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+
+    fun typeChar(c: String) = main.post {
+        val node = focusedInput() ?: return@post
+        val cur = if (node.text != null && !node.isShowingHintTextCompat()) node.text.toString() else ""
+        setText(node, cur + c)
+    }
+
+    private fun AccessibilityNodeInfo.isShowingHintTextCompat() =
+        Build.VERSION.SDK_INT >= 26 && isShowingHintText
+
+    private fun setText(node: AccessibilityNodeInfo, s: String) {
+        val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s) }
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    /** Phím đặc biệt khi điều khiển điện thoại. */
+    fun key(name: String, mods: Int) = main.post {
+        val n = name.uppercase()
+        when {
+            n == "TAB" && mods and KeyMap.MOD_ALT != 0 -> nav("recents")
+            n == "F4" && mods and KeyMap.MOD_ALT != 0 -> nav("home")
+            n == "BACKSPACE" -> {
+                val node = focusedInput()
+                if (node == null) nav("back")
+                else node.text?.toString()?.takeIf { it.isNotEmpty() && !node.isShowingHintTextCompat() }
+                    ?.let { setText(node, it.dropLast(1)) }
+            }
+            n == "ENTER" -> {
+                val node = focusedInput()
+                if (node != null && Build.VERSION.SDK_INT >= 30) {
+                    node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                } else tap()
+            }
+            n == "ESC" -> nav("back")
+            n == "GUI" -> nav("home")
+            n == "UP" || n == "PAGEUP" -> swipe("down", 0.5f, fast = false)     // nội dung đi xuống = xem phần trên
+            n == "DOWN" || n == "PAGEDOWN" -> swipe("up", 0.5f, fast = false)
+            n == "LEFT" -> swipe("right", 0.6f)   // ảnh/slide trước
+            n == "RIGHT" -> swipe("left", 0.6f)   // ảnh/slide sau
+            n == "F5" -> tap()
+        }
+    }
+
+    fun media(u: String) {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        when (u) {
+            "VOLUP" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+            "VOLDOWN" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+            "MUTE" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
+            else -> {
+                val code = when (u) {
+                    "NEXT" -> KeyEvent.KEYCODE_MEDIA_NEXT
+                    "PREV" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    "STOP" -> KeyEvent.KEYCODE_MEDIA_STOP
+                    else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                }
+                val t = SystemClock.uptimeMillis()
+                am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
+                am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0))
+            }
+        }
+    }
+}

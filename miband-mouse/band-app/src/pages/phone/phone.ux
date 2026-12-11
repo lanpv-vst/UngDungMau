@@ -1,0 +1,187 @@
+<template>
+  <div class="page">
+    <text class="status">{{statusText}}</text>
+
+    <div class="area" @touchstart="tStart" @touchend="tEnd" @touchcancel="tCancel">
+      <text class="atitle">{{flash}}</text>
+      <text class="ahint">vuốt ở đây = vuốt trên ĐT</text>
+      <text class="ahint">chạm = dừng/phát · 2 chạm = ❤</text>
+    </div>
+
+    <scroll class="list" scroll-y="true">
+      <div class="row">
+        <div class="b blue" @click="swipe('up')"><text class="t">▲ Tiếp</text></div>
+        <div class="b blue" @click="swipe('down')"><text class="t">▼ Trước</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="nav('back')"><text class="t">◀ Back</text></div>
+        <div class="b" @click="nav('home')"><text class="t">⌂ Home</text></div>
+      </div>
+      <div class="row">
+        <div class="b" @click="swipe('right')"><text class="t">⇠ Ảnh</text></div>
+        <div class="b" @click="swipe('left')"><text class="t">Ảnh ⇢</text></div>
+      </div>
+      <div class="row">
+        <div class="b red" @click="like"><text class="t">❤ Tim</text></div>
+        <div class="b" @click="nav('recents')"><text class="t">▣ Đa nhiệm</text></div>
+      </div>
+      <div class="wide {{auto > 0 ? 'on' : ''}}" @click="cycleAuto">
+        <text class="t">Tự cuộn (đọc báo): {{autoText}}</text>
+      </div>
+      <div class="wide {{flick ? 'on' : ''}}" @click="toggleFlick">
+        <text class="t">Hất cổ tay: {{flick ? 'BẬT' : 'tắt'}}</text>
+      </div>
+      <text class="note">Hất cổ tay lên = video tiếp, hất xuống = video trước. Rảnh tay khi xem TikTok.</text>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import sensor from '@system.sensor'
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import { touchPoint, buzz } from '../../common/motion.js'
+
+const SWIPE_MIN = 22       // px trên Band để tính là vuốt
+const DOUBLE_GAP = 280     // ms giữa 2 lần chạm = chạm đúp
+const FLICK_TH = 4.5       // rad/s: ngưỡng hất cổ tay
+const FLICK_COOLDOWN = 900 // ms
+
+export default {
+  private: {
+    statusText: '',
+    flash: 'Vuốt / Chạm',
+    auto: 0,
+    autoText: 'tắt',
+    flick: false
+  },
+
+  onInit() {
+    this.app = this.$app.$def
+    this.lastTap = 0
+    this.lastFlick = 0
+  },
+
+  onShow() {
+    this.unsub = this.app.onStatus((st) => { this.statusText = this.app.statusText(st) })
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+    if (this.flick) this.startFlick()
+  },
+
+  onHide() {
+    this.stopFlick()
+    if (this.unsub) this.unsub()
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  },
+
+  /* ---------- vùng vuốt ---------- */
+  tStart(evt) {
+    this.p0 = touchPoint(evt)
+    this.t0 = Date.now()
+  },
+  tCancel() { this.p0 = null },
+  tEnd(evt) {
+    if (!this.p0) return
+    const p = touchPoint(evt)
+    const dx = p.x - this.p0.x
+    const dy = p.y - this.p0.y
+    const ax = Math.abs(dx)
+    const ay = Math.abs(dy)
+    this.p0 = null
+    if (Math.max(ax, ay) >= SWIPE_MIN) {
+      // vuốt dài trên Band -> vuốt dài trên điện thoại
+      const f = Math.min(0.7, Math.max(0.3, Math.max(ax, ay) / 160 * 0.6))
+      if (ay >= ax) this.swipe(dy < 0 ? 'up' : 'down', f)
+      else this.swipe(dx < 0 ? 'left' : 'right', f)
+      return
+    }
+    // chạm: chờ xem có phải chạm đúp không
+    const now = Date.now()
+    if (now - this.lastTap < DOUBLE_GAP) {
+      if (this.tapTimer) { clearTimeout(this.tapTimer); this.tapTimer = null }
+      this.lastTap = 0
+      this.like()
+      return
+    }
+    this.lastTap = now
+    this.tapTimer = setTimeout(() => {
+      this.tapTimer = null
+      this.app.send({ t: 'tap' })
+      this.show('Chạm')
+    }, DOUBLE_GAP)
+  },
+
+  /* ---------- hành động ---------- */
+  swipe(d, f) {
+    this.app.send({ t: 'g', d: d, f: f || 0.5, s: 1 })
+    this.show({ up: '▲ Vuốt lên', down: '▼ Vuốt xuống', left: '◀ Vuốt trái', right: 'Vuốt phải ▶' }[d])
+    buzz(vibrator)
+  },
+  like() {
+    this.app.send({ t: 'dtap' })
+    this.show('❤')
+    buzz(vibrator)
+  },
+  nav(a) {
+    this.app.send({ t: 'nav', a: a })
+    buzz(vibrator)
+  },
+  cycleAuto() {
+    this.auto = (this.auto + 1) % 4
+    this.autoText = ['tắt', 'chậm', 'vừa', 'nhanh'][this.auto]
+    this.app.send({ t: 'auto', v: this.auto })
+    buzz(vibrator)
+  },
+  show(s) {
+    this.flash = s
+    if (this.flashTimer) clearTimeout(this.flashTimer)
+    this.flashTimer = setTimeout(() => { this.flash = 'Vuốt / Chạm' }, 900)
+  },
+
+  /* ---------- hất cổ tay (con quay) ---------- */
+  toggleFlick() {
+    this.flick = !this.flick
+    if (this.flick) this.startFlick()
+    else this.stopFlick()
+  },
+  startFlick() {
+    try {
+      sensor.subscribeGyroscope({
+        interval: 'game',
+        callback: (r) => {
+          const now = Date.now()
+          if (now - this.lastFlick < FLICK_COOLDOWN) return
+          if (Math.abs(r.x) > FLICK_TH && Math.abs(r.x) > Math.abs(r.z)) {
+            this.lastFlick = now
+            const up = this.app.settings.invY ? r.x < 0 : r.x > 0
+            this.swipe(up ? 'up' : 'down', 0.5)
+          }
+        }
+      })
+    } catch (e) {
+      this.flick = false
+      this.show('Không có con quay')
+    }
+  },
+  stopFlick() {
+    try { sensor.unsubscribeGyroscope() } catch (e) {}
+  }
+}
+</script>
+
+<style>
+.page { width: 192px; height: 490px; flex-direction: column; align-items: center; background-color: #000000; }
+.status { margin-top: 28px; margin-bottom: 4px; font-size: 14px; color: #b0bec5; width: 176px; text-align: center; }
+.area { width: 180px; height: 170px; border-radius: 22px; background-color: #0d47a1; flex-direction: column; align-items: center; justify-content: center; }
+.atitle { font-size: 22px; color: #ffffff; font-weight: bold; margin-bottom: 6px; }
+.ahint { font-size: 12px; color: #bbdefb; }
+.list { width: 192px; flex: 1; margin-top: 8px; flex-direction: column; align-items: center; }
+.row { width: 180px; height: 54px; margin-bottom: 6px; flex-direction: row; justify-content: space-between; }
+.b { width: 87px; height: 54px; border-radius: 16px; background-color: #37474f; align-items: center; justify-content: center; }
+.blue { background-color: #1565c0; }
+.red { background-color: #c2185b; }
+.wide { width: 180px; height: 54px; border-radius: 16px; background-color: #263238; margin-bottom: 6px; align-items: center; justify-content: center; }
+.on { background-color: #2e7d32; }
+.t { font-size: 16px; color: #ffffff; }
+.note { width: 172px; font-size: 12px; color: #78909c; margin-bottom: 30px; }
+</style>

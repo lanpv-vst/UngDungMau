@@ -56,6 +56,17 @@ class BridgeService : Service() {
     private lateinit var router: CommandRouter
     private var msgCount = 0
 
+    /** Đích điều khiển: mặc định là CHÍNH điện thoại này. */
+    var target: CommandRouter.Target
+        get() = if (getSharedPreferences("cfg", MODE_PRIVATE).getString("target", "phone") == "pc")
+            CommandRouter.Target.PC else CommandRouter.Target.PHONE
+        set(v) {
+            getSharedPreferences("cfg", MODE_PRIVATE).edit()
+                .putString("target", if (v == CommandRouter.Target.PC) "pc" else "phone").apply()
+            addLog(if (v == CommandRouter.Target.PC) "Đích: MÁY TÍNH (Bluetooth HID)" else "Đích: ĐIỆN THOẠI")
+            sendStatus()
+        }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -67,7 +78,7 @@ class BridgeService : Service() {
             sendStatus()
             updateNotification()
         }
-        router = CommandRouter(hid) { sendStatus() }
+        router = CommandRouter(hid, { target }, { target = it }) { sendStatus() }
         hid.start()
         connectBand()
     }
@@ -90,13 +101,18 @@ class BridgeService : Service() {
         }
     }
 
-    private fun sendStatus() {
+    fun sendStatus() {
         val st = when (hid.state) {
             HidPeripheral.State.CONNECTED -> "connected"
             HidPeripheral.State.REGISTERED, HidPeripheral.State.CONNECTING -> "registered"
             else -> "off"
         }
-        band?.send(JSONObject().put("t", "st").put("hid", st).put("host", hid.hostName).toString())
+        band?.send(
+            JSONObject().put("t", "st").put("hid", st).put("host", hid.hostName)
+                .put("tgt", if (target == CommandRouter.Target.PC) "pc" else "phone")
+                .put("acc", PhoneController.enabled)
+                .toString()
+        )
     }
 
     /** Cho phép thử nghiệm không cần Band: gửi lệnh JSON trực tiếp. */

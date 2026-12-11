@@ -11,9 +11,14 @@
  *   {t:'k', c:'a'}             gõ 1 ký tự
  *   {t:'k', k:'ENTER', m:['CTRL']}  phím đặc biệt (+ phím bổ trợ)
  *   {t:'c', u:'PLAY'}          phím media (consumer)
+ *   {t:'g', d:'up'|'down'|'left'|'right', f:0.5, s:1}  vuốt trên điện thoại (hướng ngón tay)
+ *   {t:'tap'} / {t:'dtap'}     chạm / chạm đúp giữa màn hình điện thoại
+ *   {t:'nav', a:'back'|'home'|'recents'}
+ *   {t:'auto', v:0..3}         tự cuộn khi đọc báo
+ *   {t:'tgt', v:'phone'|'pc'}  chọn đích: điện thoại (mặc định) hay máy tính
  *   {t:'hello'}                hỏi trạng thái
  * phone -> band:
- *   {t:'st', hid:'connected'|'registered'|'off', host:'Tên máy'}
+ *   {t:'st', tgt:'phone'|'pc', acc:true|false, hid:'connected'|'registered'|'off', host:'Tên máy'}
  */
 import interconnect from '@system.interconnect'
 import storage from '@system.storage'
@@ -23,7 +28,7 @@ const DEFAULT_SETTINGS = { sens: 3, invX: false, invY: false, swap: false, src: 
 export default {
   conn: null,
   linkOpen: false,
-  status: { link: false, hid: 'off', host: '' },
+  status: { link: false, hid: 'off', host: '', tgt: 'phone', acc: false },
   listeners: [],
   settings: Object.assign({}, DEFAULT_SETTINGS),
 
@@ -62,7 +67,7 @@ export default {
         try { msg = JSON.parse(msg) } catch (e) { return }
       }
       if (msg && msg.t === 'st') {
-        self.setStatus({ hid: msg.hid || 'off', host: msg.host || '' })
+        self.setStatus({ hid: msg.hid || 'off', host: msg.host || '', tgt: msg.tgt || 'phone', acc: !!msg.acc })
       }
     }
     conn.getReadyState({
@@ -103,6 +108,7 @@ export default {
   },
   statusText(st) {
     if (!st.link) return 'Chưa nối điện thoại'
+    if (st.tgt !== 'pc') return st.acc ? '● Điều khiển điện thoại' : 'Bật Trợ năng trên ĐT!'
     if (st.hid === 'connected') return '● ' + (st.host || 'Đã nối máy tính')
     if (st.hid === 'registered') return 'Chờ máy tính...'
     return 'Điện thoại: HID tắt'
@@ -119,6 +125,10 @@ export default {
         }
       }
     })
+  },
+  setTarget(v) {
+    this.setStatus({ tgt: v })
+    this.send({ t: 'tgt', v: v })
   },
   saveSettings(s) {
     this.settings = Object.assign({}, this.settings, s)

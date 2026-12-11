@@ -5,15 +5,31 @@
   "versionCode": 1,
   "minPlatformVersion": 1000,
   "icon": "/common/logo.png",
-  "deviceTypeList": ["watch"],
+  "deviceTypeList": [
+    "watch"
+  ],
   "features": [
-    { "name": "system.router" },
-    { "name": "system.sensor" },
-    { "name": "system.interconnect" },
-    { "name": "system.vibrator" },
-    { "name": "system.prompt" },
-    { "name": "system.storage" },
-    { "name": "system.brightness" }
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.sensor"
+    },
+    {
+      "name": "system.interconnect"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.brightness"
+    }
   ],
   "config": {
     "logLevel": "log",
@@ -22,12 +38,27 @@
   "router": {
     "entry": "pages/index",
     "pages": {
-      "pages/index":    { "component": "index" },
-      "pages/airmouse": { "component": "airmouse" },
-      "pages/touchpad": { "component": "touchpad" },
-      "pages/keyboard": { "component": "keyboard" },
-      "pages/keys":     { "component": "keys" },
-      "pages/settings": { "component": "settings" }
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/phone": {
+        "component": "phone"
+      },
+      "pages/airmouse": {
+        "component": "airmouse"
+      },
+      "pages/touchpad": {
+        "component": "touchpad"
+      },
+      "pages/keyboard": {
+        "component": "keyboard"
+      },
+      "pages/keys": {
+        "component": "keys"
+      },
+      "pages/settings": {
+        "component": "settings"
+      }
     }
   },
   "display": {

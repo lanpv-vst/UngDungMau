@@ -3,6 +3,12 @@
     <text class="title">BandMouse</text>
     <text class="status {{statusClass}}">{{statusText}}</text>
     <scroll class="menu" scroll-y="true">
+      <div class="item red" @click="go('pages/phone')">
+        <text class="ico">📱</text><text class="lbl">Lướt điện thoại</text>
+      </div>
+      <div class="item dark" @click="toggleTarget">
+        <text class="ico">⇄</text><text class="lbl">Đích: {{tgtText}}</text>
+      </div>
       <div class="item blue" @click="go('pages/airmouse')">
         <text class="ico">✋</text><text class="lbl">Chuột bay</text>
       </div>
@@ -28,18 +34,25 @@ import router from '@system.router'
 export default {
   private: {
     statusText: '...',
-    statusClass: 'off'
+    statusClass: 'off',
+    tgtText: 'Điện thoại'
   },
   onShow() {
     const app = this.$app.$def
     this.unsub = app.onStatus((st) => {
+      this.tgt = st.tgt
+      this.tgtText = st.tgt === 'pc' ? 'Máy tính' : 'Điện thoại'
       this.statusText = app.statusText(st)
-      this.statusClass = st.hid === 'connected' ? 'on' : (st.link ? 'mid' : 'off')
+      const ok = st.tgt === 'pc' ? st.hid === 'connected' : st.acc
+      this.statusClass = ok ? 'on' : (st.link ? 'mid' : 'off')
     })
     app.send({ t: 'hello' })
   },
   onHide() {
     if (this.unsub) this.unsub()
+  },
+  toggleTarget() {
+    this.$app.$def.setTarget(this.tgt === 'pc' ? 'phone' : 'pc')
   },
   go(uri) {
     router.push({ uri: uri })
@@ -63,4 +76,6 @@ export default {
 .orange { background-color: #ef6c00; }
 .purple { background-color: #6a1b9a; }
 .gray { background-color: #424242; }
+.red { background-color: #c2185b; }
+.dark { background-color: #263238; }
 </style>

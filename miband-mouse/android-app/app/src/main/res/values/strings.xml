@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">BandMouse</string>
+    <string name="acc_desc">Cho phép Mi Band 9 điều khiển điện thoại: vuốt lướt TikTok/Facebook/báo, chạm, chạm đúp, Back/Home, con trỏ nổi và gõ chữ. BandMouse không thu thập hay gửi nội dung màn hình đi đâu.</string>
 </resources>

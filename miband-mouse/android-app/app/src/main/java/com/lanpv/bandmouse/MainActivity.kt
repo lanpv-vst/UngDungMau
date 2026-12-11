@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.RadioGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ListView
@@ -19,6 +21,8 @@ import androidx.core.content.ContextCompat
 @SuppressLint("MissingPermission")
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var tvAcc: TextView
+    private lateinit var rgTarget: RadioGroup
     private lateinit var tvHid: TextView
     private lateinit var tvBand: TextView
     private lateinit var tvLog: TextView
@@ -36,7 +40,20 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        tvAcc = findViewById(R.id.tvAcc)
+        rgTarget = findViewById(R.id.rgTarget)
         tvHid = findViewById(R.id.tvHid)
+        findViewById<Button>(R.id.btnAcc).setOnClickListener {
+            toast("Chọn BandMouse → Bật")
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        rgTarget.check(if (getSharedPreferences("cfg", MODE_PRIVATE).getString("target", "phone") == "pc") R.id.rbPc else R.id.rbPhone)
+        rgTarget.setOnCheckedChangeListener { _, id ->
+            val t = if (id == R.id.rbPc) CommandRouter.Target.PC else CommandRouter.Target.PHONE
+            val s = BridgeService.instance
+            if (s != null) s.target = t
+            else getSharedPreferences("cfg", MODE_PRIVATE).edit().putString("target", if (t == CommandRouter.Target.PC) "pc" else "phone").apply()
+        }
         tvBand = findViewById(R.id.tvBand)
         tvLog = findViewById(R.id.tvLog)
         lvHosts = findViewById(R.id.lvHosts)
@@ -54,6 +71,12 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.btnTest).setOnClickListener {
             val s = BridgeService.instance ?: return@setOnClickListener toast("Chưa chạy")
+            if (s.target == CommandRouter.Target.PHONE) {
+                // thử: sau 3 giây vuốt lên 1 lần (hãy mở TikTok/Facebook trong lúc chờ)
+                toast("3 giây nữa sẽ vuốt lên – mở TikTok/Facebook đi")
+                window.decorView.postDelayed({ s.inject("""{"t":"g","d":"up","f":0.5,"s":1}""") }, 3000)
+                return@setOnClickListener
+            }
             // vẽ một hình vuông nhỏ bằng con trỏ để thử HID mà không cần Band
             listOf("""{"t":"m","x":60,"y":0}""", """{"t":"m","x":0,"y":60}""",
                    """{"t":"m","x":-60,"y":0}""", """{"t":"m","x":0,"y":-60}""").forEach(s::inject)
@@ -96,6 +119,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        tvAcc.text = if (PhoneController.enabled) "Trợ năng: ĐÃ BẬT ✓" else "Trợ năng: CHƯA BẬT – Band chưa điều khiển được điện thoại"
         tvHid.text = BridgeService.hidText
         tvBand.text = BridgeService.bandText
         tvLog.text = synchronized(BridgeService.log) { BridgeService.log.joinToString("\n") }

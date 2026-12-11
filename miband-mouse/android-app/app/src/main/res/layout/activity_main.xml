@@ -3,8 +3,21 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="16dp">
 
+    <TextView android:id="@+id/tvAcc" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="16sp" android:textStyle="bold" android:text="Trợ năng: chưa bật" />
+    <Button android:id="@+id/btnAcc" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Bật Trợ năng (để Band điều khiển điện thoại)" />
+
+    <RadioGroup android:id="@+id/rgTarget" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginBottom="4dp">
+        <RadioButton android:id="@+id/rbPhone" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="Điều khiển ĐIỆN THOẠI" />
+        <RadioButton android:id="@+id/rbPc" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="Điều khiển MÁY TÍNH" />
+    </RadioGroup>
+
     <TextView android:id="@+id/tvHid" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textSize="16sp" android:textStyle="bold" android:text="HID: tắt" />
+        android:textSize="14sp" android:text="HID: tắt" />
     <TextView android:id="@+id/tvBand" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textSize="16sp" android:layout_marginBottom="8dp" android:text="Band: chưa nối" />
 
@@ -21,7 +34,7 @@
             android:layout_height="wrap_content" android:text="Nối lại Band" />
     </LinearLayout>
     <Button android:id="@+id/btnTest" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Thử chuột (không cần Band)" />
+        android:text="Thử (không cần Band)" />
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
         android:text="Máy tính đã ghép đôi (chạm để nối):" />
