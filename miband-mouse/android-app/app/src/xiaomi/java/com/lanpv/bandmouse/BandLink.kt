@@ -11,7 +11,9 @@ import com.xiaomi.xms.wearable.service.OnServiceConnectionListener
 
 /**
  * Kênh liên lạc Điện thoại <-> Mi Band 9 qua Xiaomi Wear SDK (xms-wearable-lib 1.4),
- * đi qua dịch vụ ẩn "com.xiaomi.wearable.XMS_WEARABLE_SERVICE" của Mi Fitness.
+ * đi qua dịch vụ "com.xiaomi.wearable.XMS_WEARABLE_SERVICE" của app đồng hành:
+ *  - bản thư viện của Notify -> Notify for Xiaomi (com.mc.xiaomi1)
+ *  - bản thư viện của Xiaomi -> Mi Fitness (com.mi.health / com.xiaomi.wearable)
  * Phía Band dùng @system.interconnect.
  *
  * Điều kiện:
@@ -47,7 +49,7 @@ class BandLink(
     private val serviceListener = object : OnServiceConnectionListener {
         override fun onServiceConnected() {
             serviceUp = true
-            BridgeService.addLog("[chẩn đoán] Đã kết nối dịch vụ XMS của Mi Fitness ✓")
+            BridgeService.addLog("[chẩn đoán] Đã kết nối dịch vụ XMS của app đồng hành (bản ${BuildConfig.VERSION_NAME}) ✓")
             serviceApi.serviceApiLevel
                 .addOnSuccessListener { lv -> BridgeService.addLog("[chẩn đoán] Mức API dịch vụ: $lv") }
                 .addOnFailureListener { e -> BridgeService.addLog("[chẩn đoán] Không đọc được mức API: ${e.javaClass.simpleName} ${e.message}") }
@@ -75,7 +77,7 @@ class BandLink(
     /** Ghi lại phiên bản Mi Fitness và việc nó có cung cấp dịch vụ XMS hay không. */
     private fun diagnoseCompanion() {
         val pm = app.packageManager
-        for (pkg in listOf("com.mi.health", "com.xiaomi.wearable")) {
+        for (pkg in listOf("com.mc.xiaomi1", "com.mi.health", "com.xiaomi.wearable")) {
             val ver = try {
                 @Suppress("DEPRECATION")
                 pm.getPackageInfo(pkg, 0).versionName
@@ -94,7 +96,7 @@ class BandLink(
                 BridgeService.addLog("[chẩn đoán] getConnectedNodes: ${nodes.size} thiết bị " +
                     nodes.joinToString { "${it.name}(${it.id})" } + if (serviceUp) "" else " – dịch vụ chưa báo kết nối")
                 val node = nodes.firstOrNull()
-                if (node == null) retryLater("Mi Fitness không trả về Band nào")
+                if (node == null) retryLater("App đồng hành không trả về Band nào")
                 else ensurePermission(node.id, node.name ?: "Mi Band")
             }
             .addOnFailureListener { e ->

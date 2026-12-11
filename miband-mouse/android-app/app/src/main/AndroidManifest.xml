@@ -17,10 +17,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Cho phép SDK Xiaomi Wear tìm thấy app Mi Fitness -->
+    <!-- Cho phép SDK Xiaomi Wear tìm thấy app đồng hành (Mi Fitness / Notify for Xiaomi) -->
     <queries>
         <package android:name="com.mi.health" />
         <package android:name="com.xiaomi.wearable" />
+        <package android:name="com.mc.xiaomi1" />
+        <package android:name="com.mc.xiaomi1.huawei" />
     </queries>
 
     <application
