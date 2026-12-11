@@ -31,7 +31,11 @@
       <div class="wide {{flick ? 'on' : ''}}" @click="toggleFlick">
         <text class="t">Hất cổ tay: {{flick ? 'BẬT' : 'tắt'}}</text>
       </div>
-      <text class="note">Hất cổ tay lên = video tiếp, hất xuống = video trước. Rảnh tay khi xem TikTok.</text>
+      <div class="wide" @click="cycleSens">
+        <text class="t">Độ nhạy hất: {{sensText}}</text>
+      </div>
+      <text class="dbg">{{dbg}}</text>
+      <text class="note">Hất cổ tay lên = video tiếp, hất xuống = video trước. Ngược chiều? Bật "Đảo trục dọc" trong Cài đặt. Nên đặt thời gian sáng màn hình Band dài hơn, vì màn hình tắt thì cảm biến dừng.</text>
     </scroll>
   </div>
 </template>
@@ -44,8 +48,11 @@ import { touchPoint, buzz } from '../../common/motion.js'
 
 const SWIPE_MIN = 22       // px trên Band để tính là vuốt
 const DOUBLE_GAP = 280     // ms giữa 2 lần chạm = chạm đúp
-const FLICK_TH = 4.5       // rad/s: ngưỡng hất cổ tay
-const FLICK_COOLDOWN = 900 // ms
+// Ngưỡng theo độ nhạy: [thấp, vừa, cao]
+const GYRO_TH = [6.0, 3.8, 2.4]    // rad/s
+const ACC_TH = [11, 7, 4.5]        // m/s² lệch khỏi trọng lực
+const SENS_NAME = ['thấp', 'vừa', 'cao']
+const FLICK_COOLDOWN = 800         // ms
 
 export default {
   private: {
@@ -53,13 +60,19 @@ export default {
     flash: 'Vuốt / Chạm',
     auto: 0,
     autoText: 'tắt',
-    flick: false
+    flick: false,
+    sens: 1,
+    sensText: 'vừa',
+    dbg: ''
   },
 
   onInit() {
     this.app = this.$app.$def
     this.lastTap = 0
     this.lastFlick = 0
+    this.sens = (this.app.settings.flickSens === undefined) ? 1 : this.app.settings.flickSens
+    this.sensText = SENS_NAME[this.sens]
+    this.flick = !!this.app.settings.flick
   },
 
   onShow() {
@@ -138,33 +151,97 @@ export default {
     this.flashTimer = setTimeout(() => { this.flash = 'Vuốt / Chạm' }, 900)
   },
 
-  /* ---------- hất cổ tay (con quay) ---------- */
+  /* ---------- hất cổ tay ---------- */
   toggleFlick() {
     this.flick = !this.flick
+    this.app.saveSettings({ flick: this.flick })
     if (this.flick) this.startFlick()
-    else this.stopFlick()
+    else { this.stopFlick(); this.dbg = '' }
   },
+  cycleSens() {
+    this.sens = (this.sens + 1) % 3
+    this.sensText = SENS_NAME[this.sens]
+    this.app.saveSettings({ flickSens: this.sens })
+  },
+
+  // Thử con quay trước; nếu 1,5 s không có số liệu thì chuyển sang gia tốc kế.
   startFlick() {
+    this.stopFlick()
+    this.peak = 0
+    this.gotGyro = false
+    this.degMode = false
+    this.dbg = 'Đang dò cảm biến...'
     try {
-      sensor.subscribeGyroscope({
-        interval: 'game',
-        callback: (r) => {
-          const now = Date.now()
-          if (now - this.lastFlick < FLICK_COOLDOWN) return
-          if (Math.abs(r.x) > FLICK_TH && Math.abs(r.x) > Math.abs(r.z)) {
-            this.lastFlick = now
-            const up = this.app.settings.invY ? r.x < 0 : r.x > 0
-            this.swipe(up ? 'up' : 'down', 0.5)
-          }
-        }
-      })
+      sensor.subscribeGyroscope({ interval: 'game', callback: (r) => this.onGyroFlick(r) })
+      this.mode = 'gyro'
+      this.flickFallback = setTimeout(() => { if (!this.gotGyro) this.useAccelFlick() }, 1500)
     } catch (e) {
-      this.flick = false
-      this.show('Không có con quay')
+      this.useAccelFlick()
+    }
+    this.dbgTimer = setInterval(() => this.showDbg(), 400)
+  },
+
+  useAccelFlick() {
+    try { sensor.unsubscribeGyroscope() } catch (e) {}
+    this.g = null
+    try {
+      sensor.subscribeAccelerometer({ interval: 'game', callback: (r) => this.onAccFlick(r) })
+      this.mode = 'accel'
+    } catch (e) {
+      this.mode = 'none'
+      this.dbg = 'Band không cho dùng cảm biến!'
     }
   },
+
   stopFlick() {
+    if (this.flickFallback) { clearTimeout(this.flickFallback); this.flickFallback = null }
+    if (this.dbgTimer) { clearInterval(this.dbgTimer); this.dbgTimer = null }
     try { sensor.unsubscribeGyroscope() } catch (e) {}
+    try { sensor.unsubscribeAccelerometer() } catch (e) {}
+  },
+
+  showDbg() {
+    if (this.mode === 'none') return
+    const name = this.mode === 'gyro' ? 'Con quay' : (this.mode === 'accel' ? 'Gia tốc' : '...')
+    const th = this.mode === 'gyro' ? GYRO_TH[this.sens] : ACC_TH[this.sens]
+    this.dbg = name + ' · đỉnh ' + this.peak.toFixed(1) + ' / ngưỡng ' + th
+    this.peak = this.peak * 0.5   // giảm dần để thấy cú hất mới
+  },
+
+  fire(up) {
+    const now = Date.now()
+    if (now - this.lastFlick < FLICK_COOLDOWN) return
+    this.lastFlick = now
+    if (this.app.settings.invY) up = !up
+    this.swipe(up ? 'up' : 'down', 0.5)
+  },
+
+  // Con quay: lấy trục quay mạnh nhất trong x/y (không phụ thuộc cách đeo).
+  onGyroFlick(r) {
+    this.gotGyro = true
+    let x = r.x, y = r.y
+    // Một số firmware trả độ/giây thay vì rad/giây
+    if (Math.abs(x) > 40 || Math.abs(y) > 40) this.degMode = true
+    if (this.degMode) { x = x / 57.3; y = y / 57.3 }
+    const v = Math.abs(x) >= Math.abs(y) ? x : y
+    const a = Math.abs(v)
+    if (a > this.peak) this.peak = a
+    if (a > GYRO_TH[this.sens]) this.fire(v > 0)
+  },
+
+  // Gia tốc kế: tách trọng lực bằng lọc thông thấp, cú hất = gia tốc lệch đột ngột.
+  onAccFlick(r) {
+    if (!this.g) { this.g = { x: r.x, y: r.y, z: r.z }; return }
+    const k = 0.9
+    this.g.x = k * this.g.x + (1 - k) * r.x
+    this.g.y = k * this.g.y + (1 - k) * r.y
+    this.g.z = k * this.g.z + (1 - k) * r.z
+    const dy = r.y - this.g.y
+    const dz = r.z - this.g.z
+    const v = Math.abs(dz) >= Math.abs(dy) ? dz : dy
+    const a = Math.abs(v)
+    if (a > this.peak) this.peak = a
+    if (a > ACC_TH[this.sens]) this.fire(v > 0)
   }
 }
 </script>
@@ -183,5 +260,6 @@ export default {
 .wide { width: 180px; height: 54px; border-radius: 16px; background-color: #263238; margin-bottom: 6px; align-items: center; justify-content: center; }
 .on { background-color: #2e7d32; }
 .t { font-size: 16px; color: #ffffff; }
+.dbg { width: 172px; font-size: 12px; color: #ffd54f; margin-bottom: 6px; }
 .note { width: 172px; font-size: 12px; color: #78909c; margin-bottom: 30px; }
 </style>
