@@ -14,9 +14,6 @@
       <div class="item" @click="toggle('swap')">
         <text class="k">Hoán đổi trục</text><text class="v">{{swap ? 'BẬT' : 'tắt'}}</text>
       </div>
-      <div class="item" @click="cycleSrc">
-        <text class="k">Cảm biến</text><text class="v">{{src === 'gyro' ? 'Con quay' : 'Gia tốc'}}</text>
-      </div>
       <text class="note">Đeo tay phải mà con trỏ chạy ngược? Bật "Đảo trục ngang".</text>
     </scroll>
   </div>

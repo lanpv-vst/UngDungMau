@@ -24,7 +24,7 @@
 </template>
 
 <script>
-import sensor from '@system.sensor'
+import { createAccel } from '../../common/accel.js'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 import { createMover, accel, buzz } from '../../common/motion.js'
@@ -40,9 +40,6 @@ export default {
   onInit() {
     this.app = this.$app.$def
     this.mover = createMover((m) => this.app.send(m), 40)
-    this.lastTs = 0
-    this.gotGyro = false
-    this.mode = ''
   },
 
   onShow() {
@@ -62,51 +59,26 @@ export default {
     this.stopSensor()
   },
 
-  /* ---------- cảm biến ---------- */
+  /* ---------- cảm biến ----------
+   * Band 9 chỉ cho quick app dùng GIA TỐC KẾ (không có con quay),
+   * nên chuột bay hoạt động kiểu cần điều khiển: nghiêng tay = con trỏ chạy theo hướng nghiêng.
+   */
   startSensor() {
     this.mover.start()
-    const s = this.app.settings
-    if (s.src !== 'accel') {
-      try {
-        sensor.subscribeGyroscope({
-          interval: 'game',
-          callback: (r) => this.onGyro(r)
-        })
-        this.mode = 'gyro'
-        this.srcText = 'Con quay hồi chuyển'
-        // Nếu sau 1.5 s không có dữ liệu -> chuyển sang gia tốc kế
-        this.fallbackTimer = setTimeout(() => {
-          if (!this.gotGyro) this.useAccel()
-        }, 1500)
-        return
-      } catch (e) {
-        // máy không hỗ trợ con quay cho quick app
-      }
-    }
-    this.useAccel()
-  },
-
-  useAccel() {
-    try { sensor.unsubscribeGyroscope() } catch (e) {}
-    try {
-      sensor.subscribeAccelerometer({
-        interval: 'game',
-        callback: (r) => this.onAccel(r)
-      })
-      this.mode = 'accel'
-      this.srcText = 'Gia tốc kế (nghiêng)'
-    } catch (e) {
-      this.srcText = 'Không có cảm biến!'
-    }
+    this.base = null
+    this.acc = createAccel((x, y, z) => this.onAccel(x, y, z))
+    this.acc.start()
+    this.srcText = 'Nghiêng tay để di chuyển'
+    this.calTimer = setInterval(() => {
+      const st = this.acc ? this.acc.stats() : null
+      if (st && st.count === 0) this.srcText = 'Chưa có dữ liệu cảm biến (' + st.interval + ')'
+    }, 1000)
   },
 
   stopSensor() {
-    if (this.fallbackTimer) { clearTimeout(this.fallbackTimer); this.fallbackTimer = null }
-    try { sensor.unsubscribeGyroscope() } catch (e) {}
-    try { sensor.unsubscribeAccelerometer() } catch (e) {}
+    if (this.calTimer) { clearInterval(this.calTimer); this.calTimer = null }
+    if (this.acc) { this.acc.stop(); this.acc = null }
     this.mover.stop()
-    this.lastTs = 0
-    this.mode = ''
   },
 
   mapAxes(h, v) {
@@ -117,26 +89,12 @@ export default {
     return [h, v]
   },
 
-  // Đeo tay trái, màn hình hướng lên, cẳng tay chỉ về phía màn hình máy tính:
-  //   xoay cổ tay trái/phải (quanh trục z) -> ngang ; gập lên/xuống (quanh trục x) -> dọc
-  onGyro(r) {
-    this.gotGyro = true
-    const now = Date.now()
-    let dt = this.lastTs ? (now - this.lastTs) / 1000 : 0.02
-    this.lastTs = now
-    if (dt > 0.1) dt = 0.02
-    const gain = 220 * this.app.settings.sens   // px trên radian
-    const h = -accel(r.z, 0.035, gain) * dt
-    const v = -accel(r.x, 0.035, gain) * dt
-    const m = this.mapAxes(h, v)
-    this.mover.add(m[0], m[1])
-  },
-
-  // Chế độ dự phòng: nghiêng tay như cần điều khiển (joystick)
-  onAccel(r) {
+  // Tư thế lúc bấm "Chạy" là tư thế giữa; nghiêng lệch khỏi đó thì con trỏ chạy.
+  onAccel(x, y, z) {
+    if (!this.base) { this.base = { x: x, y: y }; this.srcText = 'Nghiêng tay để di chuyển'; return }
     const k = 0.9 * this.app.settings.sens
-    const h = accel(r.x, 1.2, k * 0.5)
-    const v = -accel(r.y, 1.2, k * 0.5)
+    const h = accel(x - this.base.x, 1.0, k * 0.5)
+    const v = -accel(y - this.base.y, 1.0, k * 0.5)
     const m = this.mapAxes(h, v)
     this.mover.add(m[0], m[1])
   },

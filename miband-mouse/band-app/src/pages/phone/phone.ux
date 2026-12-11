@@ -41,16 +41,15 @@
 </template>
 
 <script>
-import sensor from '@system.sensor'
+import { createAccel } from '../../common/accel.js'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 import { touchPoint, buzz } from '../../common/motion.js'
 
 const SWIPE_MIN = 22       // px trên Band để tính là vuốt
 const DOUBLE_GAP = 280     // ms giữa 2 lần chạm = chạm đúp
-// Ngưỡng theo độ nhạy: [thấp, vừa, cao]
-const GYRO_TH = [6.0, 3.8, 2.4]    // rad/s
-const ACC_TH = [11, 7, 4.5]        // m/s² lệch khỏi trọng lực
+// Ngưỡng theo độ nhạy: [thấp, vừa, cao] – m/s² lệch khỏi trọng lực
+const ACC_TH = [12, 8, 5]
 const SENS_NAME = ['thấp', 'vừa', 'cao']
 const FLICK_COOLDOWN = 800         // ms
 
@@ -164,48 +163,32 @@ export default {
     this.app.saveSettings({ flickSens: this.sens })
   },
 
-  // Thử con quay trước; nếu 1,5 s không có số liệu thì chuyển sang gia tốc kế.
   startFlick() {
     this.stopFlick()
     this.peak = 0
-    this.gotGyro = false
-    this.degMode = false
-    this.dbg = 'Đang dò cảm biến...'
-    try {
-      sensor.subscribeGyroscope({ interval: 'game', callback: (r) => this.onGyroFlick(r) })
-      this.mode = 'gyro'
-      this.flickFallback = setTimeout(() => { if (!this.gotGyro) this.useAccelFlick() }, 1500)
-    } catch (e) {
-      this.useAccelFlick()
-    }
+    this.g = null
+    this.raw = null
+    this.acc = createAccel((x, y, z, raw) => this.onAccFlick(x, y, z, raw))
+    this.acc.start()
+    this.dbg = 'Đang dò gia tốc kế...'
     this.dbgTimer = setInterval(() => this.showDbg(), 400)
   },
 
-  useAccelFlick() {
-    try { sensor.unsubscribeGyroscope() } catch (e) {}
-    this.g = null
-    try {
-      sensor.subscribeAccelerometer({ interval: 'game', callback: (r) => this.onAccFlick(r) })
-      this.mode = 'accel'
-    } catch (e) {
-      this.mode = 'none'
-      this.dbg = 'Band không cho dùng cảm biến!'
-    }
-  },
-
   stopFlick() {
-    if (this.flickFallback) { clearTimeout(this.flickFallback); this.flickFallback = null }
     if (this.dbgTimer) { clearInterval(this.dbgTimer); this.dbgTimer = null }
-    try { sensor.unsubscribeGyroscope() } catch (e) {}
-    try { sensor.unsubscribeAccelerometer() } catch (e) {}
+    if (this.acc) { this.acc.stop(); this.acc = null }
   },
 
   showDbg() {
-    if (this.mode === 'none') return
-    const name = this.mode === 'gyro' ? 'Con quay' : (this.mode === 'accel' ? 'Gia tốc' : '...')
-    const th = this.mode === 'gyro' ? GYRO_TH[this.sens] : ACC_TH[this.sens]
-    this.dbg = name + ' · đỉnh ' + this.peak.toFixed(1) + ' / ngưỡng ' + th
-    this.peak = this.peak * 0.5   // giảm dần để thấy cú hất mới
+    if (!this.acc) return
+    const st = this.acc.stats()
+    let t = 'n=' + st.count + ' (' + st.interval + ')'
+    if (this.raw) t += ' x' + this.raw.x.toFixed(1) + ' y' + this.raw.y.toFixed(1) + ' z' + this.raw.z.toFixed(1)
+    t += '\nđỉnh ' + this.peak.toFixed(1) + ' / ngưỡng ' + ACC_TH[this.sens]
+    if (st.err) t += '\n' + st.err
+    if (st.count === 0 && st.interval === 'mặc định') t += '\nBand không gửi dữ liệu gia tốc!'
+    this.dbg = t
+    this.peak = this.peak * 0.5
   },
 
   fire(up) {
@@ -216,28 +199,16 @@ export default {
     this.swipe(up ? 'up' : 'down', 0.5)
   },
 
-  // Con quay: lấy trục quay mạnh nhất trong x/y (không phụ thuộc cách đeo).
-  onGyroFlick(r) {
-    this.gotGyro = true
-    let x = r.x, y = r.y
-    // Một số firmware trả độ/giây thay vì rad/giây
-    if (Math.abs(x) > 40 || Math.abs(y) > 40) this.degMode = true
-    if (this.degMode) { x = x / 57.3; y = y / 57.3 }
-    const v = Math.abs(x) >= Math.abs(y) ? x : y
-    const a = Math.abs(v)
-    if (a > this.peak) this.peak = a
-    if (a > GYRO_TH[this.sens]) this.fire(v > 0)
-  },
-
-  // Gia tốc kế: tách trọng lực bằng lọc thông thấp, cú hất = gia tốc lệch đột ngột.
-  onAccFlick(r) {
-    if (!this.g) { this.g = { x: r.x, y: r.y, z: r.z }; return }
-    const k = 0.9
-    this.g.x = k * this.g.x + (1 - k) * r.x
-    this.g.y = k * this.g.y + (1 - k) * r.y
-    this.g.z = k * this.g.z + (1 - k) * r.z
-    const dy = r.y - this.g.y
-    const dz = r.z - this.g.z
+  // Tách trọng lực bằng lọc thông thấp; cú hất = gia tốc lệch đột ngột trên trục y/z.
+  onAccFlick(x, y, z, raw) {
+    this.raw = raw
+    if (!this.g) { this.g = { x: x, y: y, z: z }; return }
+    const k = 0.85
+    this.g.x = k * this.g.x + (1 - k) * x
+    this.g.y = k * this.g.y + (1 - k) * y
+    this.g.z = k * this.g.z + (1 - k) * z
+    const dy = y - this.g.y
+    const dz = z - this.g.z
     const v = Math.abs(dz) >= Math.abs(dy) ? dz : dy
     const a = Math.abs(v)
     if (a > this.peak) this.peak = a
@@ -260,6 +231,6 @@ export default {
 .wide { width: 180px; height: 54px; border-radius: 16px; background-color: #263238; margin-bottom: 6px; align-items: center; justify-content: center; }
 .on { background-color: #2e7d32; }
 .t { font-size: 16px; color: #ffffff; }
-.dbg { width: 172px; font-size: 12px; color: #ffd54f; margin-bottom: 6px; }
+.dbg { width: 176px; font-size: 12px; color: #ffd54f; margin-bottom: 6px; }
 .note { width: 172px; font-size: 12px; color: #78909c; margin-bottom: 30px; }
 </style>

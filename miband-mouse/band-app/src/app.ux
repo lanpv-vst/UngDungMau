@@ -29,7 +29,7 @@ const DEFAULT_SETTINGS = { sens: 3, invX: false, invY: false, swap: false, src: 
 export default {
   conn: null,
   linkOpen: false,
-  status: { link: false, hid: 'off', host: '', tgt: 'phone', acc: false },
+  status: { link: false, hid: 'off', host: '', tgt: 'phone', acc: null },
   listeners: [],
   settings: Object.assign({}, DEFAULT_SETTINGS),
 
@@ -64,8 +64,13 @@ export default {
     }
     conn.onmessage = function (evt) {
       let msg = evt && evt.data
-      if (typeof msg === 'string') {
-        try { msg = JSON.parse(msg) } catch (e) { return }
+      // tin có thể bị bọc nhiều lớp / ở dạng chuỗi tuỳ app đồng hành (Mi Fitness / Notify)
+      for (let i = 0; i < 3 && msg; i++) {
+        if (typeof msg === 'string') {
+          try { msg = JSON.parse(msg) } catch (e) { return }
+        } else if (msg.t === undefined && msg.data !== undefined) {
+          msg = msg.data
+        } else break
       }
       if (msg && msg.t === 'st') {
         self.setStatus({ hid: msg.hid || 'off', host: msg.host || '', tgt: msg.tgt || 'phone', acc: !!msg.acc })
@@ -109,7 +114,10 @@ export default {
   },
   statusText(st) {
     if (!st.link) return 'Chưa nối điện thoại'
-    if (st.tgt !== 'pc') return st.acc ? '● Điều khiển điện thoại' : 'Bật Trợ năng trên ĐT!'
+    if (st.tgt !== 'pc') {
+      if (st.acc === false) return 'Bật Trợ năng trên ĐT!'
+      return '● Điều khiển điện thoại'
+    }
     if (st.hid === 'connected') return '● ' + (st.host || 'Đã nối máy tính')
     if (st.hid === 'registered') return 'Chờ máy tính...'
     return 'Điện thoại: HID tắt'
