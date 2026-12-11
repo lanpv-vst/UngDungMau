@@ -88,6 +88,7 @@ class BridgeService : Service() {
         super.onCreate()
         instance = this
         startForegroundCompat()
+        App.takeLastCrash(this)?.let { addLog("⚠ LẦN TRƯỚC APP BỊ ĐÓNG DO LỖI – chụp màn hình gửi anh:\n$it") }
 
         hid = HidPeripheral(this) { _, msg ->
             hidText = "HID: $msg"

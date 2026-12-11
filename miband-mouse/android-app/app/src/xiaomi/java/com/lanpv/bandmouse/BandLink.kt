@@ -35,6 +35,14 @@ class BandLink(
     private val msgApi = Wearable.getMessageApi(app)
     private val authApi = Wearable.getAuthApi(app)
 
+    /** Chạy một đoạn code gọi SDK; lỗi nào cũng chỉ ghi log, KHÔNG làm đóng app. */
+    private inline fun safe(step: String, block: () -> Unit) {
+        try { block() } catch (e: Throwable) {
+            BridgeService.addLog("[chẩn đoán] Lỗi ở bước $step: ${e.javaClass.simpleName} ${e.message}\n" +
+                e.stackTrace.take(4).joinToString("\n") { "   at $it" })
+        }
+    }
+
     private var nodeId: String? = null
     private var retries = 0
     private var serviceUp = false
@@ -42,18 +50,21 @@ class BandLink(
     private var firstMsg = true
 
     private val listener = OnMessageReceivedListener { _, bytes ->
-        if (firstMsg) { firstMsg = false; onState("Đã nhận tin đầu tiên từ app BandMouse trên Band ✓") }
-        onMessage(String(bytes, Charsets.UTF_8))
+        safe("nhận tin") {
+            if (bytes == null) return@safe
+            if (firstMsg) { firstMsg = false; onState("Đã nhận tin đầu tiên từ app BandMouse trên Band ✓") }
+            onMessage(String(bytes, Charsets.UTF_8))
+        }
     }
 
     private val serviceListener = object : OnServiceConnectionListener {
-        override fun onServiceConnected() {
+        override fun onServiceConnected() = safe("dịch vụ kết nối") {
             serviceUp = true
             BridgeService.addLog("[chẩn đoán] Đã kết nối dịch vụ XMS của app đồng hành (bản ${BuildConfig.VERSION_NAME}) ✓")
             serviceApi.serviceApiLevel
                 .addOnSuccessListener { lv -> BridgeService.addLog("[chẩn đoán] Mức API dịch vụ: $lv") }
                 .addOnFailureListener { e -> BridgeService.addLog("[chẩn đoán] Không đọc được mức API: ${e.javaClass.simpleName} ${e.message}") }
-            if (nodeId == null) queryNodes()
+            if (nodeId == null) main.post { queryNodes() }
         }
 
         override fun onServiceDisconnected() {
@@ -67,11 +78,9 @@ class BandLink(
     fun connect() {
         closed = false
         retries = 0
-        diagnoseCompanion()
-        try { serviceApi.registerServiceConnectionListener(serviceListener) } catch (e: Throwable) {
-            BridgeService.addLog("[chẩn đoán] registerServiceConnectionListener lỗi: ${e.javaClass.simpleName} ${e.message}")
-        }
-        queryNodes()
+        safe("kiểm tra app đồng hành") { diagnoseCompanion() }
+        safe("đăng ký dịch vụ") { serviceApi.registerServiceConnectionListener(serviceListener) }
+        main.postDelayed({ queryNodes() }, 1500)
     }
 
     /** Ghi lại phiên bản Mi Fitness và việc nó có cung cấp dịch vụ XMS hay không. */
@@ -88,19 +97,24 @@ class BandLink(
         }
     }
 
-    private fun queryNodes() {
-        if (closed || nodeId != null) return
+    private fun queryNodes() = safe("tìm Band") {
+        if (closed || nodeId != null) return@safe
         onState("Đang tìm Mi Band... (lần ${retries + 1})")
         nodeApi.connectedNodes
-            .addOnSuccessListener { nodes ->
-                BridgeService.addLog("[chẩn đoán] getConnectedNodes: ${nodes.size} thiết bị " +
-                    nodes.joinToString { "${it.name}(${it.id})" } + if (serviceUp) "" else " – dịch vụ chưa báo kết nối")
-                val node = nodes.firstOrNull()
-                if (node == null) retryLater("App đồng hành không trả về Band nào")
-                else ensurePermission(node.id, node.name ?: "Mi Band")
+            .addOnSuccessListener { result ->
+                main.post {
+                    safe("đọc danh sách Band") {
+                        val nodes = (result as List<*>?)?.filterNotNull()?.filterIsInstance<com.xiaomi.xms.wearable.node.Node>() ?: emptyList()
+                        BridgeService.addLog("[chẩn đoán] getConnectedNodes: " + (if (result == null) "NULL" else "${nodes.size} thiết bị ") +
+                            nodes.joinToString { "${it.name}(${it.id})" } + if (serviceUp) "" else " – dịch vụ chưa báo kết nối")
+                        val node = nodes.firstOrNull { it.id != null }
+                        if (node == null) retryLater("App đồng hành không trả về Band nào")
+                        else ensurePermission(node.id, node.name ?: "Mi Band")
+                    }
+                }
             }
             .addOnFailureListener { e ->
-                retryLater("Lỗi tìm Band: ${e.javaClass.simpleName} ${e.message}")
+                main.post { retryLater("Lỗi tìm Band: ${e?.javaClass?.simpleName} ${e?.message}") }
             }
     }
 
@@ -114,45 +128,68 @@ class BandLink(
         main.postDelayed({ queryNodes() }, 5000)
     }
 
-    private fun ensurePermission(id: String, name: String) {
+    private fun ensurePermission(id: String, name: String) = safe("kiểm tra quyền") {
         authApi.checkPermission(id, Permission.DEVICE_MANAGER)
             .addOnSuccessListener { granted ->
-                BridgeService.addLog("[chẩn đoán] Quyền DEVICE_MANAGER: " + if (granted) "đã có" else "chưa có → xin quyền")
-                if (granted) attach(id, name)
-                else authApi.requestPermission(id, Permission.DEVICE_MANAGER, Permission.NOTIFY)
-                    .addOnSuccessListener { attach(id, name) }
-                    .addOnFailureListener { e -> onState("Chưa cấp quyền: ${e.javaClass.simpleName} ${e.message}") }
+                main.post {
+                    safe("xử lý quyền") {
+                        val ok = granted == true
+                        BridgeService.addLog("[chẩn đoán] Quyền DEVICE_MANAGER: " + if (ok) "đã có" else "chưa có ($granted) → xin quyền")
+                        if (ok) attach(id, name) else requestPerm(id, name)
+                    }
+                }
             }
-            .addOnFailureListener { e -> onState("Lỗi kiểm tra quyền: ${e.javaClass.simpleName} ${e.message}") }
+            .addOnFailureListener { e ->
+                // Notify có thể không hỗ trợ kiểm tra quyền -> thử nối thẳng
+                main.post {
+                    BridgeService.addLog("[chẩn đoán] checkPermission lỗi: ${e?.javaClass?.simpleName} ${e?.message} → thử nối thẳng")
+                    attach(id, name)
+                }
+            }
     }
 
-    private fun attach(id: String, name: String) {
+    private fun requestPerm(id: String, name: String) = safe("xin quyền") {
+        authApi.requestPermission(id, Permission.DEVICE_MANAGER, Permission.NOTIFY)
+            .addOnSuccessListener { main.post { attach(id, name) } }
+            .addOnFailureListener { e ->
+                main.post {
+                    BridgeService.addLog("[chẩn đoán] requestPermission lỗi: ${e?.javaClass?.simpleName} ${e?.message} → vẫn thử nối")
+                    attach(id, name)
+                }
+            }
+    }
+
+    private fun attach(id: String, name: String) = safe("mở kênh tin nhắn") {
+        if (nodeId != null) return@safe
         msgApi.addListener(id, listener)
-            .addOnSuccessListener {
+            .addOnSuccessListener { main.post { safe("sau khi mở kênh") {
                 nodeId = id
                 onState("Đã nối Band: $name – mở BandMouse trên Band")
                 nodeApi.isWearAppInstalled(id)
                     .addOnSuccessListener { installed ->
-                        BridgeService.addLog("[chẩn đoán] App BandMouse trên Band: " + if (installed) "ĐÃ CÀI ✓" else "CHƯA CÀI ✗")
-                        if (installed) nodeApi.launchWearApp(id, "/pages/index")
+                        main.post { safe("mở app trên Band") {
+                            val yes = installed == true
+                            BridgeService.addLog("[chẩn đoán] App BandMouse trên Band: " + if (yes) "ĐÃ CÀI ✓" else "CHƯA CÀI ✗ ($installed)")
+                            if (yes) nodeApi.launchWearApp(id, "/pages/index")
+                        } }
                     }
-                    .addOnFailureListener { e -> BridgeService.addLog("[chẩn đoán] isWearAppInstalled lỗi: ${e.javaClass.simpleName} ${e.message}") }
-            }
+                    .addOnFailureListener { e -> BridgeService.addLog("[chẩn đoán] isWearAppInstalled lỗi: ${e?.javaClass?.simpleName} ${e?.message}") }
+            } } }
             .addOnFailureListener { e ->
-                onState("Không mở được kênh tin nhắn (sai chữ ký APK/.rpk?): ${e.javaClass.simpleName} ${e.message}")
+                main.post { onState("Không mở được kênh tin nhắn (sai chữ ký APK/.rpk?): ${e?.javaClass?.simpleName} ${e?.message}") }
             }
     }
 
-    fun send(json: String) {
-        val id = nodeId ?: return
+    fun send(json: String) = safe("gửi tin") {
+        val id = nodeId ?: return@safe
         msgApi.sendMessage(id, json.toByteArray(Charsets.UTF_8))
     }
 
     fun close() {
         closed = true
         main.removeCallbacksAndMessages(null)
-        try { serviceApi.unregisterServiceConnectionListener(serviceListener) } catch (_: Throwable) {}
-        nodeId?.let { msgApi.removeListener(it) }
+        safe("huỷ đăng ký dịch vụ") { serviceApi.unregisterServiceConnectionListener(serviceListener) }
+        nodeId?.let { id -> safe("gỡ kênh tin nhắn") { msgApi.removeListener(id) } }
         nodeId = null
     }
 }

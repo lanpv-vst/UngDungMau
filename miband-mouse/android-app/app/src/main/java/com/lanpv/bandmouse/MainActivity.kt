@@ -116,6 +116,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        App.takeLastCrash(this)?.let { BridgeService.addLog("⚠ LẦN TRƯỚC APP BỊ ĐÓNG DO LỖI – chụp màn hình gửi anh:\n$it") }
         BridgeService.addListener(refresh)
         render()
     }
