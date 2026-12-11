@@ -102,6 +102,8 @@ miband-mouse/
 
 ## Cài đặt
 
+> Hướng dẫn build `.apk` / `.rpk` chi tiết từng bước trên Fedora: xem **[BUILD.md](BUILD.md)**.
+
 ### 1. App Android
 0. Sau khi cài, vào **Cài đặt → Trợ năng → Ứng dụng đã tải → BandMouse → Bật** (hoặc bấm nút "Bật Trợ năng" trong app).
    Máy Xiaomi/HyperOS: nên vào *Cài đặt → Ứng dụng → BandMouse → Tiết kiệm pin → Không giới hạn* và bật *Tự khởi động*,

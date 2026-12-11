@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Có file SDK Xiaomi Wear (.aar) trong app/libs/ thì dùng BandLink thật, chưa có thì dùng bản giả
+// để app vẫn build và thử được (Trợ năng, Bluetooth HID).
+val hasXiaomiSdk = file("libs").listFiles()?.any { it.name.endsWith(".aar") } == true
+
 android {
     // PHẢI trùng "package" trong band-app/src/manifest.json để kênh interconnect nhận ra nhau
     namespace = "com.lanpv.bandmouse"
@@ -15,6 +19,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+
+    sourceSets["main"].java.srcDir(if (hasXiaomiSdk) "src/xiaomi/java" else "src/nosdk/java")
 
     buildTypes {
         release { isMinifyEnabled = false }

@@ -6,3 +6,8 @@ local.properties
 *.iml
 .idea/
 android-app/app/libs/*.aar
+band-app/sign/
+.temp_band-app/
+out/
+*.keystore
+*.jks
