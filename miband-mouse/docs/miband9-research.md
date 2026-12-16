@@ -91,6 +91,16 @@ Kết quả (`dumpsys activity broadcasts history`):
 
 Vậy app khác chỉ dùng được Notify để **bật/tắt** bài tập 810, không đọc được mẫu thô theo thời gian thực. File `sensors.csv` chỉ xuất ra **sau** khi đo xong. Chỉ còn hướng 2 (Gadgetbridge sửa lại) hoặc hướng 3 (nhờ nhà phát triển Notify thêm broadcast mẫu thô).
 
+### 🟡 Đọc màn hình "Kiểm tra cảm biến" của Notify qua Trợ năng (thử 16/12/2026)
+
+Notify → Sleep as Android → **Kiểm tra cảm biến** (`com.mc.xiaomi1/.ui.sensors.SensorsActivity`) vẽ gia tốc live. Dữ liệu đi từ tiến trình `:NotifyService` sang giao diện bằng broadcast nội bộ `1ccfd9ca-dcd6-46f1-832b-98f61da28399` (`pkg=com.mc.xiaomi1`), khoảng 3 gói/giây. App khác không nhận được broadcast này.
+
+Nhưng 3 số trên đầu biểu đồ là `TextView` thật: `app:id/textViewLegendX`, `textViewLegendY`, `textViewLegendZ`. Dịch vụ Trợ năng của BandMouse đọc được:
+- `uiautomator events` thấy `TYPE_WINDOW_CONTENT_CHANGED` đều **~100 ms một lần** (Android gộp sự kiện theo 100 ms), tức ~10 giá trị/giây.
+- Giả lập trên `sensors_1.csv` (90 Hz, 47,8 s, ~58 cú hất): lấy mẫu 10 Hz vẫn bắt được **44–49/58 cú (76–84 %)** với ngưỡng đơn giản |a| − 9,8 > 5 m/s². Trễ thêm ~0,1–0,2 s.
+- Hạn chế: màn hình Kiểm tra cảm biến phải **đang hiển thị**. Cần thử mở nó ở cửa sổ nổi / chia đôi màn hình cạnh TikTok xem số còn chạy không. ❓
+
+
 ## 4. Những thứ chắc chắn không làm được trên Band 9
 
 - Micro, loa, GPS, Wi-Fi: phần cứng không có.
@@ -104,8 +114,9 @@ Vậy app khác chỉ dùng được Notify để **bật/tắt** bài tập 810
 3. Chọn một trong hai:
    - **a. Gadgetbridge sửa lại** (tự làm được ngay): thêm vào `XiaomiSleepAsAndroidManager` một broadcast gửi mẫu gia tốc/con quay cho `com.lanpv.bandmouse`, và nhận lệnh bật/tắt bài tập 810 từ BandMouse. Cần auth key của Band và phải bỏ Notify.
    - **b. Nhờ nhà phát triển Notify** thêm broadcast mẫu thô. Giữ được Notify nhưng phải chờ.
-4. Song song: BandMouse thêm bộ nhận cử chỉ từ mẫu gia tốc (hất cổ tay → vuốt), thử trước bằng file `sensors.csv` đã có.
-5. Nếu không làm được cả a lẫn b: giữ BandMouse 2.0 (vuốt, đọc báo, touchpad).
+4. **Thử nhanh nhất:** BandMouse đọc `textViewLegendX/Y/Z` của Notify qua Trợ năng (cần màn hình Kiểm tra cảm biến mở ở cửa sổ nổi hoặc chia đôi).
+5. Song song: BandMouse thêm bộ nhận cử chỉ từ mẫu gia tốc (hất cổ tay → vuốt), thử trước bằng file `sensors.csv` đã có.
+6. Nếu không làm được cả a lẫn b: giữ BandMouse 2.0 (vuốt, đọc báo, touchpad).
 
 ## Nguồn
 
