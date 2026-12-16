@@ -93,6 +93,8 @@ class PhoneController : AccessibilityService() {
         if (gbMotion == null) {
             gbMotion = GadgetbridgeMotion(this, { t, x, y, z ->
                 lastGbSample = t
+                // Ghi mẫu thô để phân tích: adb shell setprop log.tag.BandMouseRaw VERBOSE
+                if (rawLog) android.util.Log.v("BandMouseRaw", "$t;$x;$y;$z")
                 stat(t, x, y, z, "GB")
                 if (flick90.feed(t, x, y, z)) reportFlick(flick90, "GB")
             }, { msg -> BridgeService.addLog(msg) })
@@ -113,10 +115,13 @@ class PhoneController : AccessibilityService() {
         flickReader?.start()
     }
 
+    private var rawLog = false
+
     private fun stat(t: Long, x: Float, y: Float, z: Float, src: String) {
         val dev = kotlin.math.abs(kotlin.math.sqrt(x * x + y * y + z * z) - FlickDetector.G)
         statN++; if (dev > statMax) statMax = dev
         if (t - statT >= 3000) {
+            rawLog = android.util.Log.isLoggable("BandMouseRaw", android.util.Log.VERBOSE)
             android.util.Log.d("BandMouse", "flick stat $src: ${statN} mẫu/${t - statT}ms, lệch max %.1f".format(statMax))
             statN = 0; statMax = 0f; statT = t
         }
@@ -124,21 +129,25 @@ class PhoneController : AccessibilityService() {
 
     private fun reportFlick(det: FlickDetector, src: String) {
         val d = det.lastDyn; val g = det.gravity()
-        val msg = "Hất ($src): lệch %.1f · chuyển động (%.1f, %.1f, %.1f) · trọng lực (%.1f, %.1f, %.1f)"
+        val dirText = when (det.lastDir) { 1 -> "LÊN"; -1 -> "XUỐNG"; else -> "?" }
+        val msg = "Hất $dirText ($src): lệch %.1f · chuyển động (%.1f, %.1f, %.1f) · trọng lực (%.1f, %.1f, %.1f)"
             .format(det.lastDev, d[0], d[1], d[2], g[0], g[1], g[2])
         android.util.Log.d("BandMouse", msg)
         if (getSharedPreferences("cfg", MODE_PRIVATE).getBoolean("flick_log", false)) BridgeService.addLog(msg)
-        onFlick()
+        onFlick(det.lastDir)
     }
 
-    private fun onFlick() {
+    /** dir: +1 hất lên = video tiếp / cuộn xuống; −1 hất xuống = video trước / cuộn lên; 0 = như hất lên. */
+    private fun onFlick(dir: Int) {
+        val back = dir < 0 && getSharedPreferences("cfg", MODE_PRIVATE).getBoolean("flick_dir", true)
         val read = getSharedPreferences("cfg", MODE_PRIVATE).getString("media_profile", "video") == "read"
         // Notify đang chiếm một phần màn hình: vuốt trong cửa sổ app kia (TikTok…), không vuốt giữa màn hình.
         val r = targetWindowBounds()
         val len = r.height() * 0.5f
+        val sgn = if (back) -1 else 1   // ngón tay đi lên = nội dung tiếp; đi xuống = quay lại
         val p = Path().apply {
-            moveTo(r.exactCenterX(), r.exactCenterY() + len / 2)
-            lineTo(r.exactCenterX(), r.exactCenterY() - len / 2)
+            moveTo(r.exactCenterX(), r.exactCenterY() + sgn * len / 2)
+            lineTo(r.exactCenterX(), r.exactCenterY() - sgn * len / 2)
         }
         android.util.Log.d("BandMouse", "swipe in $r")
         val stroke = GestureDescription.StrokeDescription(p, 0, if (read) 450 else 180)

@@ -40,6 +40,8 @@
         android:textSize="14sp" android:text="Độ nhạy: 4" />
     <SeekBar android:id="@+id/sbFlick" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:max="4" android:progress="3" />
+    <Switch android:id="@+id/swFlickDir" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Hất xuống = video trước (chỉ với Gadgetbridge)" />
     <Switch android:id="@+id/swFlickLog" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Ghi từng cú hất vào Nhật ký (để chỉnh)" />
     <Button android:id="@+id/btnAuthKey" android:layout_width="match_parent" android:layout_height="wrap_content"

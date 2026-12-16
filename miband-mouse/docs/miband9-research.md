@@ -110,6 +110,7 @@ Patch: `docs/gadgetbridge-bandmouse.patch` (Gadgetbridge `9293527`, 14/12/2026).
 
 - Đo trên máy thật: **~90 mẫu/giây** (268–316 mẫu mỗi ~3 s). Mỗi gói có một mẫu toàn 0 làm ranh giới, BandMouse bỏ qua.
 - Ghép Band 9 vào Gadgetbridge: auth key = `encryptKey` trong log Mi Fitness (nút "Lấy mã Band từ file log" trong BandMouse). Phải tắt quyền "Thiết bị ở gần" của Notify và Mi Fitness (Android tự đánh thức chúng khi thấy Band). Band có lúc ngừng phát sóng sau khi đổi app, khởi động lại Band thì hết.
+- ✅ **Phân biệt hất lên / hất xuống (90 Hz):** nhìn dấu của nhịp đầu tiên của |a| − 9,8. Hất lên: lực đo tăng trước. Hất xuống: tay gần như rơi tự do nên lực giảm trước. Không phụ thuộc cổ tay xoay hướng nào (hai nhóm thử có tư thế cổ tay khác hẳn nhau). Thử 16/12/2026 (6 lên + 6 xuống, có nhãn): **12/12 đúng**, ngưỡng phát hiện 4,5–6,5 đều vậy. Cách làm: khi |dev| vượt ngưỡng, lùi lại ~16 mẫu, lấy dấu mẫu đầu tiên có |dev| > 3,5. Lưu ý: nếu chỉ lấy mẫu vượt ngưỡng 5,5 thì hay sai, vì nhịp rơi tối đa chỉ −9,8 còn nhịp bật về thường mạnh hơn.
 - Nhớ bật tự kết nối trong Gadgetbridge, nếu không thì sau khi cài đè Gadgetbridge sẽ không nối lại.
 
 ## 4. Những thứ chắc chắn không làm được trên Band 9

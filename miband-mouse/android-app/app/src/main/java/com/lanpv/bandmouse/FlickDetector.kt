@@ -30,6 +30,13 @@ class FlickDetector(
     /** Độ lệch |a| − 9,8 tại đỉnh cú hất gần nhất. */
     var lastDev = 0f; private set
 
+    /** Hướng cú hất gần nhất: +1 = hất lên, −1 = hất xuống, 0 = không rõ (luồng thưa từ Notify). */
+    var lastDir = 0; private set
+
+    // |a| − 9,8 có dấu của ~16 mẫu gần nhất (~180 ms ở 90 Hz): tìm nhịp đầu tiên của cú hất
+    private val recent = FloatArray(16)
+    private var recentN = 0
+
     private var windowStart = -1L
     private var peakDev = 0f
     private val peakDyn = FloatArray(3)
@@ -37,7 +44,9 @@ class FlickDetector(
 
     /** Trả true khi xác định xong một cú hất. [tMs] tăng dần. */
     fun feed(tMs: Long, x: Float, y: Float, z: Float): Boolean {
-        val dev = abs(sqrt(x * x + y * y + z * z) - G)
+        val signed = sqrt(x * x + y * y + z * z) - G
+        val dev = abs(signed)
+        recent[recentN % recent.size] = signed; recentN++
 
         if (windowStart >= 0) {
             // đang gom mẫu của một cú hất: giữ mẫu lệch nhiều nhất
@@ -60,6 +69,7 @@ class FlickDetector(
         }
         if (dev <= threshold || tMs - lastFlick < refractoryMs) return false
         lastFlick = tMs
+        lastDir = if (peakWindowMs > 0) onsetDirection() else 0
         if (peakWindowMs <= 0) {
             lastDyn[0] = x - grav[0]; lastDyn[1] = y - grav[1]; lastDyn[2] = z - grav[2]; lastDev = dev
             return true
@@ -71,12 +81,27 @@ class FlickDetector(
         return false
     }
 
+    /**
+     * Hướng theo nhịp ĐẦU TIÊN của cú hất: hất lên thì lực đo tăng trước (|a| > 9,8),
+     * hất xuống thì tay gần như rơi tự do nên lực giảm trước (|a| < 9,8). Không phụ thuộc cổ tay xoay
+     * hướng nào. Thử trên Band 9 (16/12/2026): 12/12 cú có nhãn đúng hướng, ngưỡng 4,5–6,5 đều vậy.
+     */
+    private fun onsetDirection(): Int {
+        val n = minOf(recentN, recent.size)
+        for (k in n - 1 downTo 0) {            // từ mẫu cũ nhất đến mới nhất
+            val v = recent[(recentN - 1 - k) % recent.size]
+            if (abs(v) > ONSET) return if (v > 0) 1 else -1
+        }
+        return 0
+    }
+
     /** Trọng lực hiện tại (để log). */
     fun gravity(): FloatArray = grav.copyOf()
 
     companion object {
         const val G = 9.81f
         private const val CALM = 1.5f
+        private const val ONSET = 3.5f
 
         /** Độ nhạy 1..5 → ngưỡng m/s². 4 = mặc định 3,5. */
         fun thresholdFor(level: Int): Float = floatArrayOf(6f, 5f, 4.2f, 3.5f, 2.8f)[level.coerceIn(1, 5) - 1]

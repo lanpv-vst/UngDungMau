@@ -170,6 +170,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         bindSwitch(R.id.swFlickLog, "flick_log", false)
+        findViewById<CompoundButton>(R.id.swFlickDir).apply {
+            isChecked = c.getBoolean("flick_dir", true)
+            setOnCheckedChangeListener { _, on -> c.edit().putBoolean("flick_dir", on).apply() }
+        }
         val tvLevel = findViewById<TextView>(R.id.tvFlickLevel)
         val levelText = { l: Int -> "Độ nhạy: $l (1 = phải hất mạnh, 5 = hất nhẹ cũng nhận)" }
         findViewById<SeekBar>(R.id.sbFlick).apply {
