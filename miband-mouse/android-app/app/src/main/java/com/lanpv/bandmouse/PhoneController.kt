@@ -79,7 +79,7 @@ class PhoneController : AccessibilityService() {
     fun applyFlick() = main.post {
         val c = getSharedPreferences("cfg", MODE_PRIVATE)
         val on = c.getBoolean("flick_on", false)
-        flick.threshold = c.getFloat("flick_th", 3.5f)
+        flick.threshold = FlickDetector.thresholdFor(c.getInt("flick_level", 4))
         if (!on) {
             flickReader?.stop(); flickReader = null
             return@post
@@ -92,7 +92,14 @@ class PhoneController : AccessibilityService() {
                     android.util.Log.d("BandMouse", "flick stat: ${statN} mẫu/${t - statT}ms, lệch max %.1f".format(statMax))
                     statN = 0; statMax = 0f; statT = t
                 }
-                if (flick.feed(t, x, y, z)) { android.util.Log.d("BandMouse", "FLICK dev=%.1f".format(dev)); onFlick() }
+                if (flick.feed(t, x, y, z)) {
+                    val d = flick.lastDyn; val g = flick.gravity()
+                    val msg = "Hất: lệch %.1f · chuyển động (%.1f, %.1f, %.1f) · trọng lực (%.1f, %.1f, %.1f)"
+                        .format(dev, d[0], d[1], d[2], g[0], g[1], g[2])
+                    android.util.Log.d("BandMouse", msg)
+                    if (getSharedPreferences("cfg", MODE_PRIVATE).getBoolean("flick_log", false)) BridgeService.addLog(msg)
+                    onFlick()
+                }
             }, { found ->
                 BridgeService.addLog(
                     if (found) "Hất cổ tay: đang nhận gia tốc từ Notify ✓"

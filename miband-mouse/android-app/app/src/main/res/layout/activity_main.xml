@@ -36,6 +36,12 @@
         android:text="Mở Notify → Sleep as Android → Kiểm tra cảm biến, cho nó vào cửa sổ nổi hoặc chia đôi màn hình, rồi mở TikTok. Hất cổ tay = vuốt tiếp (chế độ Đọc báo: cuộn nửa trang)." />
     <Switch android:id="@+id/swFlick" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Bật hất cổ tay" />
+    <TextView android:id="@+id/tvFlickLevel" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="14sp" android:text="Độ nhạy: 4" />
+    <SeekBar android:id="@+id/sbFlick" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:max="4" android:progress="3" />
+    <Switch android:id="@+id/swFlickLog" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Ghi từng cú hất vào Nhật ký (để chỉnh)" />
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
         android:textSize="16sp" android:textStyle="bold" android:text="② App BandMouse trên Band (.rpk) / Máy tính" />

@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.CompoundButton
 import android.widget.RadioGroup
+import android.widget.SeekBar
 import android.net.Uri
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -113,6 +114,21 @@ class MainActivity : AppCompatActivity() {
                 c.edit().putBoolean("flick_on", on).apply()
                 PhoneController.instance?.applyFlick()
             }
+        }
+        bindSwitch(R.id.swFlickLog, "flick_log", false)
+        val tvLevel = findViewById<TextView>(R.id.tvFlickLevel)
+        val levelText = { l: Int -> "Độ nhạy: $l (1 = phải hất mạnh, 5 = hất nhẹ cũng nhận)" }
+        findViewById<SeekBar>(R.id.sbFlick).apply {
+            val l0 = c.getInt("flick_level", 4)
+            progress = l0 - 1; tvLevel.text = levelText(l0)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    tvLevel.text = levelText(p + 1)
+                    if (fromUser) { c.edit().putInt("flick_level", p + 1).apply(); PhoneController.instance?.applyFlick() }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
         }
         val rg = findViewById<RadioGroup>(R.id.rgProfile)
         rg.check(if (c.getString("media_profile", "video") == "read") R.id.rbRead else R.id.rbVideo)

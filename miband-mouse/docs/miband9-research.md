@@ -101,6 +101,7 @@ Nhưng 3 số trên đầu biểu đồ là `TextView` thật: `app:id/textViewL
 - Màn hình Kiểm tra cảm biến phải **đang hiển thị**, nhưng ✅ **chia đôi màn hình** với TikTok vẫn chạy: TikTok đang dùng thì số của Notify vẫn cập nhật, Trợ năng vẫn đọc được (nhờ `flagRetrieveInteractiveWindows`).
 - ✅ **Đã chạy trên điện thoại thật 16/12/2026** (BandMouse + Notify 24.3.0 + Band 9 fw 2.3.98): hất cổ tay → TikTok sang video tiếp. Cú vuốt rơi vào khung cửa sổ TikTok, không rơi vào đường chia.
 - Đo thực tế: số trên màn hình cập nhật **~5–6 lần/giây** (không phải 10). Có lúc đứng vài giây khi tay để yên. Giả lập lại ở 5,5 lần/giây: ngưỡng 3,5 m/s² bắt ~79 % cú hất, ~10 % nhận nhầm. Đó là mặc định hiện tại.
+- ❌ **Phân biệt hướng hất (lên/xuống): không tin cậy được** (thử 16/12/2026). Người dùng hất lên 5 lần rồi xuống 5 lần: chỉ 5/10 cú được nhận (3 cú khác lệch max 2,7–3,2, dưới ngưỡng). Vectơ chuyển động (a − trọng lực) của các cú lên/xuống không tách nhóm rõ, và tư thế cổ tay đổi giữa hai nhóm. Lý do gốc: ~6 mẫu/giây nghĩa là mỗi cú hất (~0,3 s, đi rồi bật về) chỉ được lấy 1–2 mẫu ở pha ngẫu nhiên, nên dấu của chuyển động gần như ngẫu nhiên. Giữ: **hất = video tiếp**; lùi dùng nút ⏮ trên màn hình Nhạc. Muốn có hướng thì cần luồng 90 Hz (hướng Gadgetbridge).
 
 
 ## 4. Những thứ chắc chắn không làm được trên Band 9
@@ -116,7 +117,7 @@ Nhưng 3 số trên đầu biểu đồ là `TextView` thật: `app:id/textViewL
 3. Chọn một trong hai:
    - **a. Gadgetbridge sửa lại** (tự làm được ngay): thêm vào `XiaomiSleepAsAndroidManager` một broadcast gửi mẫu gia tốc/con quay cho `com.lanpv.bandmouse`, và nhận lệnh bật/tắt bài tập 810 từ BandMouse. Cần auth key của Band và phải bỏ Notify.
    - **b. Nhờ nhà phát triển Notify** thêm broadcast mẫu thô. Giữ được Notify nhưng phải chờ.
-4. ✅ BandMouse đọc `textViewLegendX/Y/Z` của Notify qua Trợ năng: **đã chạy** (`NotifySensorReader.kt`, `FlickDetector.kt`). Việc tiếp: phân biệt hướng hất (lên = tiếp, xuống = lùi), thêm thanh chỉnh độ nhạy.
+4. ✅ BandMouse đọc `textViewLegendX/Y/Z` của Notify qua Trợ năng: **đã chạy** (`NotifySensorReader.kt`, `FlickDetector.kt`). Đã thêm thanh độ nhạy 1–5. Phân biệt hướng: không làm được ở ~6 mẫu/giây (xem trên).
 5. Song song: BandMouse thêm bộ nhận cử chỉ từ mẫu gia tốc (hất cổ tay → vuốt), thử trước bằng file `sensors.csv` đã có.
 6. Nếu không làm được cả a lẫn b: giữ BandMouse 2.0 (vuốt, đọc báo, touchpad).
 
