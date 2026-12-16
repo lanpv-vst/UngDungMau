@@ -73,19 +73,26 @@ class PhoneController : AccessibilityService() {
 
     private var flickReader: NotifySensorReader? = null
     private val flick = FlickDetector()
+    private var statN = 0; private var statMax = 0f; private var statT = 0L
 
     /** Bật/tắt theo cài đặt "flick_on". Gọi lại khi người dùng đổi công tắc. */
     fun applyFlick() = main.post {
         val c = getSharedPreferences("cfg", MODE_PRIVATE)
         val on = c.getBoolean("flick_on", false)
-        flick.threshold = c.getFloat("flick_th", 4.5f)
+        flick.threshold = c.getFloat("flick_th", 3.5f)
         if (!on) {
             flickReader?.stop(); flickReader = null
             return@post
         }
         if (flickReader == null) {
             flickReader = NotifySensorReader(this, { t, x, y, z ->
-                if (flick.feed(t, x, y, z)) onFlick()
+                val dev = kotlin.math.abs(kotlin.math.sqrt(x * x + y * y + z * z) - FlickDetector.G)
+                statN++; if (dev > statMax) statMax = dev
+                if (t - statT >= 3000) {
+                    android.util.Log.d("BandMouse", "flick stat: ${statN} mẫu/${t - statT}ms, lệch max %.1f".format(statMax))
+                    statN = 0; statMax = 0f; statT = t
+                }
+                if (flick.feed(t, x, y, z)) { android.util.Log.d("BandMouse", "FLICK dev=%.1f".format(dev)); onFlick() }
             }, { found ->
                 BridgeService.addLog(
                     if (found) "Hất cổ tay: đang nhận gia tốc từ Notify ✓"
@@ -105,7 +112,13 @@ class PhoneController : AccessibilityService() {
             moveTo(r.exactCenterX(), r.exactCenterY() + len / 2)
             lineTo(r.exactCenterX(), r.exactCenterY() - len / 2)
         }
-        dispatch(p, if (read) 450 else 180)
+        android.util.Log.d("BandMouse", "swipe in $r")
+        val stroke = GestureDescription.StrokeDescription(p, 0, if (read) 450 else 180)
+        val ok = dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { android.util.Log.d("BandMouse", "swipe done") }
+            override fun onCancelled(g: GestureDescription?) { android.util.Log.d("BandMouse", "swipe CANCELLED") }
+        }, null)
+        if (!ok) android.util.Log.d("BandMouse", "dispatchGesture refused")
     }
 
     /** Khung của cửa sổ app lớn nhất không phải Notify / BandMouse / hệ thống. */

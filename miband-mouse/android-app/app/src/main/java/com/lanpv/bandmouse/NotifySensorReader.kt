@@ -51,12 +51,13 @@ class NotifySensorReader(
 
     private fun readOnce(): Boolean {
         val root = notifyRoot() ?: return false
-        val x = value(root, "X") ?: return false
+        val x = value(root, "X") ?: return false.also { log("Thấy Notify nhưng không đọc được X") }
         val y = value(root, "Y") ?: return false
         val z = value(root, "Z") ?: return false
         val key = "$x;$y;$z"
         if (key != lastText) {
             lastText = key
+            log("Notify X=$x Y=$y Z=$z")
             onSample(SystemClock.uptimeMillis(), x, y, z)
         }
         return true
@@ -71,8 +72,27 @@ class NotifySensorReader(
     }
 
     private fun value(root: AccessibilityNodeInfo, axis: String): Float? {
-        val node = root.findAccessibilityNodeInfosByViewId("$PKG:id/textViewLegend$axis").firstOrNull() ?: return null
+        val node = root.findAccessibilityNodeInfosByViewId("$PKG:id/textViewLegend$axis").firstOrNull()
+            ?: findByPrefix(root, "$axis ")
+            ?: return null
         return parse(node.text?.toString() ?: return null)
+    }
+
+    /** Dự phòng khi không tìm được theo mã: ô chữ bắt đầu bằng "X " / "Y " / "Z ". */
+    private fun findByPrefix(n: AccessibilityNodeInfo, prefix: String, depth: Int = 0): AccessibilityNodeInfo? {
+        if (n.text?.startsWith(prefix) == true && parse(n.text.toString()) != null) return n
+        if (depth > 12) return null
+        for (i in 0 until n.childCount) {
+            val c = n.getChild(i) ?: continue
+            findByPrefix(c, prefix, depth + 1)?.let { return it }
+        }
+        return null
+    }
+
+    private var lastLog = 0L
+    private fun log(s: String) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLog > 5000) { lastLog = now; android.util.Log.d("BandMouse", s) }
     }
 
     companion object {

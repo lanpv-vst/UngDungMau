@@ -10,11 +10,11 @@ import kotlin.math.sqrt
  * nên chỉ cần xem |a| lệch khỏi 9,8 bao nhiêu. Lệch quá [threshold] là một cú hất. Sau mỗi cú hất
  * nghỉ [refractoryMs] để không đếm nhịp tay bật về thành cú thứ hai.
  *
- * Thông số mặc định chỉnh trên file sensors_1.csv (Band 9, 90 mẫu/giây, lấy lại ở 10 mẫu/giây cho giống
- * luồng đọc từ màn hình Notify): bắt được ~88 % cú hất, ~5 % nhận nhầm.
+ * Thông số mặc định chỉnh trên file sensors_1.csv (Band 9, 90 mẫu/giây). Màn hình Notify thực tế chỉ cập nhật
+ * ~5,5 lần/giây; lấy lại ở tốc độ đó, ngưỡng 3,5 m/s² bắt được ~79 % cú hất, ~10 % nhận nhầm.
  */
 class FlickDetector(
-    var threshold: Float = 4.5f,
+    var threshold: Float = 3.5f,
     var refractoryMs: Long = 600,
 ) {
     private var lastFlick = Long.MIN_VALUE / 2
