@@ -68,6 +68,12 @@ class FlickDetector(
             }
         }
         if (dev <= threshold || tMs - lastFlick < refractoryMs) return false
+        if (peakWindowMs > 0 && riseLength() < MIN_RISE) {
+            // Va chạm / rung (chạm bàn, gõ điện thoại, Band rung): vọt lên trong 1–2 mẫu, không phải hất tay
+            lastJolt = tMs
+            lastFlick = tMs   // nghỉ như sau một cú hất: các mẫu sau của cú va chạm không được tính
+            return false
+        }
         lastFlick = tMs
         lastDir = if (peakWindowMs > 0) onsetDirection() else 0
         if (peakWindowMs <= 0) {
@@ -86,6 +92,21 @@ class FlickDetector(
      * hất xuống thì tay gần như rơi tự do nên lực giảm trước (|a| < 9,8). Không phụ thuộc cổ tay xoay
      * hướng nào. Thử trên Band 9 (16/12/2026): 12/12 cú có nhãn đúng hướng, ngưỡng 4,5–6,5 đều vậy.
      */
+    /** Thời điểm va chạm gần nhất bị loại (để log). */
+    var lastJolt = 0L; private set
+
+    /**
+     * Số mẫu liên tiếp (tính cả mẫu hiện tại) có |a| − 9,8 vượt 1,5 ngay trước khi vượt ngưỡng.
+     * Hất tay thật tăng dần ≥ 3 mẫu (~30 ms); va chạm vọt lên trong 1–2 mẫu.
+     * Thử trên Band 9: 12/12 cú hất thật ≥ 3, 5/5 lần tự lướt khi tay để yên ≤ 2.
+     */
+    private fun riseLength(): Int {
+        var c = 0
+        val n = minOf(recentN, recent.size)
+        while (c < n && abs(recent[(recentN - 1 - c) % recent.size]) > 1.5f) c++
+        return c
+    }
+
     private fun onsetDirection(): Int {
         val n = minOf(recentN, recent.size)
         for (k in n - 1 downTo 0) {            // từ mẫu cũ nhất đến mới nhất
@@ -102,6 +123,7 @@ class FlickDetector(
         const val G = 9.81f
         private const val CALM = 1.5f
         private const val ONSET = 3.5f
+        private const val MIN_RISE = 3
 
         /** Độ nhạy 1..5 → ngưỡng m/s². 4 = mặc định 3,5. */
         fun thresholdFor(level: Int): Float = floatArrayOf(6f, 5f, 4.2f, 3.5f, 2.8f)[level.coerceIn(1, 5) - 1]

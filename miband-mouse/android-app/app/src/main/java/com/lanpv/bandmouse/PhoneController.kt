@@ -96,7 +96,9 @@ class PhoneController : AccessibilityService() {
                 // Ghi mẫu thô để phân tích: adb shell setprop log.tag.BandMouseRaw VERBOSE
                 if (rawLog) android.util.Log.v("BandMouseRaw", "$t;$x;$y;$z")
                 stat(t, x, y, z, "GB")
+                val jolt = flick90.lastJolt
                 if (flick90.feed(t, x, y, z)) reportFlick(flick90, "GB")
+                else if (flick90.lastJolt != jolt) android.util.Log.d("BandMouse", "Bỏ qua va chạm (không phải hất tay)")
             }, { msg -> BridgeService.addLog(msg) })
         }
         gbMotion?.start()
