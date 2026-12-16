@@ -61,6 +61,7 @@ message RawSensorBatch { repeated AxisSensor accel = 5; repeated AxisSensor gyro
   4. Band bắt đầu đẩy `8/53 RawSensorBatch` liên tục.
   5. Phải gửi lại STARTED mỗi ~24 giây, và đẩy số liệu bài tập (`8/49`) mỗi 1–5 giây. Nếu không, Band tự đóng bài tập hoặc tắt màn hình bài tập.
   6. Dừng: gửi PAUSED rồi FINISHED, cách nhau ≥ 500 ms.
+- ✅ **Đã xác nhận trên Band 9 (firmware 2.3.98) ngày 16/12/2026:** file `sensors.csv` xuất từ Notify (tích hợp Sleep as Android) có 5995 mẫu gia tốc trong 66,5 giây, tức **~90 mẫu/giây**, mỗi mẫu cách nhau ~10 ms. Đơn vị m/s² (khi để yên độ lớn ≈ 9,8). Cử động tay mạnh lên tới ~30 m/s². Cứ 9 mẫu lại có một dòng `0;0;0;0` (ranh giới gói). Định dạng mỗi dòng: `thời_gian_µs;x;y;z`. File không có cột con quay.
 - Gadgetbridge dùng luồng này cho **Sleep as Android** (theo dõi giấc ngủ bằng gia tốc), từ khoảng tháng 8–10/2026. Mặc định bật cho **mọi** Band protobuf, gồm cả Band 9 (`MiBand9Coordinator` không tắt). Nhưng chú thích trong code nói số thứ tự trường được đo trên **Band 10**. **Chưa có xác nhận Band 9 / firmware 2.3.98 gửi luồng này** 📄❓
 - Trong lúc chạy, Band hiện màn hình bài tập. Pin tốn hơn bình thường vì Bluetooth gửi liên tục.
 
