@@ -104,6 +104,14 @@ Nhưng 3 số trên đầu biểu đồ là `TextView` thật: `app:id/textViewL
 - ❌ **Phân biệt hướng hất (lên/xuống): không tin cậy được** (thử 16/12/2026). Người dùng hất lên 5 lần rồi xuống 5 lần: chỉ 5/10 cú được nhận (3 cú khác lệch max 2,7–3,2, dưới ngưỡng). Vectơ chuyển động (a − trọng lực) của các cú lên/xuống không tách nhóm rõ, và tư thế cổ tay đổi giữa hai nhóm. Lý do gốc: ~6 mẫu/giây nghĩa là mỗi cú hất (~0,3 s, đi rồi bật về) chỉ được lấy 1–2 mẫu ở pha ngẫu nhiên, nên dấu của chuyển động gần như ngẫu nhiên. Giữ: **hất = video tiếp**; lùi dùng nút ⏮ trên màn hình Nhạc. Muốn có hướng thì cần luồng 90 Hz (hướng Gadgetbridge).
 
 
+### ✅ Gadgetbridge sửa lại → BandMouse: chạy (16/12/2026)
+
+Patch: `docs/gadgetbridge-bandmouse.patch` (Gadgetbridge `9293527`, 14/12/2026). BandMouse gửi `com.lanpv.bandmouse.motion.START` (Android 14: kèm `BroadcastOptions.setShareIdentityEnabled(true)`, Gadgetbridge chỉ nhận khi `getSentFromPackage()` là BandMouse). Gadgetbridge mở bài tập 810 trên Band đang kết nối (không cần chọn thiết bị Sleep as Android) và gửi từng gói 8/53 sang BandMouse (`motion.DATA`: `t`, `ax/ay/az`, `gx/gy/gz`).
+
+- Đo trên máy thật: **~90 mẫu/giây** (268–316 mẫu mỗi ~3 s). Mỗi gói có một mẫu toàn 0 làm ranh giới, BandMouse bỏ qua.
+- Ghép Band 9 vào Gadgetbridge: auth key = `encryptKey` trong log Mi Fitness (nút "Lấy mã Band từ file log" trong BandMouse). Phải tắt quyền "Thiết bị ở gần" của Notify và Mi Fitness (Android tự đánh thức chúng khi thấy Band). Band có lúc ngừng phát sóng sau khi đổi app, khởi động lại Band thì hết.
+- Nhớ bật tự kết nối trong Gadgetbridge, nếu không thì sau khi cài đè Gadgetbridge sẽ không nối lại.
+
 ## 4. Những thứ chắc chắn không làm được trên Band 9
 
 - Micro, loa, GPS, Wi-Fi: phần cứng không có.

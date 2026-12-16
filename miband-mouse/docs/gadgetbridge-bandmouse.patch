@@ -85,6 +85,29 @@ index 4744a5a..073c3fe 100644
                      final String sleepAsAndroidAction = intentCopy.getStringExtra(EXTRA_SLEEP_AS_ANDROID_ACTION);
                      deviceSupport.onSleepAsAndroidAction(sleepAsAndroidAction, intentCopy.getExtras());
                  }
+diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceCommunicationService.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceCommunicationService.java
+index 2d3aa4f..7984cf7 100644
+--- a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceCommunicationService.java
++++ b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceCommunicationService.java
+@@ -812,6 +812,18 @@ public class DeviceCommunicationService extends Service implements SharedPrefere
+                 ArrayList<GBDevice> targetedDevices = new ArrayList<>();
+                 if (targetDevice != null) {
+                     targetedDevices.add(targetDevice);
++                } else if (ACTION_SLEEP_AS_ANDROID.equals(action)
++                        && nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.isBandMouseAction(
++                                intent.getStringExtra(nodomain.freeyourgadget.gadgetbridge.model.DeviceService.EXTRA_SLEEP_AS_ANDROID_ACTION))) {
++                    // BandMouse fork: send to every connected device that has the motion workout
++                    for (GBDevice device : getGBDevices()) {
++                        if (isDeviceInitialized(device) && device.getDeviceCoordinator().supportsSleepAsAndroid(device)) {
++                            targetedDevices.add(device);
++                        }
++                    }
++                    if (targetedDevices.isEmpty()) {
++                        LOG.debug("No connected device for BandMouse motion, dropping");
++                    }
+                 } else if (ACTION_SLEEP_AS_ANDROID.equals(action)) {
+                     final GBDevice saaDevice = getSleepAsAndroidDevice();
+                     if (saaDevice == null) {
 diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java
 index e7159a4..9cca47e 100644
 --- a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java

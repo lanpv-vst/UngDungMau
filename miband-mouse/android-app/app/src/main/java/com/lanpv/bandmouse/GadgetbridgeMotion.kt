@@ -60,7 +60,7 @@ class GadgetbridgeMotion(
         running = false
         main.removeCallbacks(keepalive)
         try { ctx.unregisterReceiver(receiver) } catch (_: Exception) {}
-        ctx.sendBroadcast(Intent(ACTION_STOP))
+        send(ACTION_STOP)
         receiving = false
     }
 
@@ -70,10 +70,19 @@ class GadgetbridgeMotion(
             val now = SystemClock.uptimeMillis()
             if (now - lastData > 3000) {
                 if (receiving) { receiving = false; onStatus("Gadgetbridge: mất luồng gia tốc, đang mở lại…") }
-                ctx.sendBroadcast(Intent(ACTION_START))
+                send(ACTION_START)
             }
             main.postDelayed(this, if (receiving) 20_000 else 5_000)
         }
+    }
+
+    /** Gửi lệnh cho Gadgetbridge, kèm danh tính BandMouse (Android 14+) để Gadgetbridge biết đúng app gửi. */
+    private fun send(action: String) {
+        val i = Intent(action)
+        if (Build.VERSION.SDK_INT >= 34) {
+            val opts = android.app.BroadcastOptions.makeBasic().setShareIdentityEnabled(true)
+            ctx.sendBroadcast(i, null, opts.toBundle())
+        } else ctx.sendBroadcast(i)
     }
 
     private fun onData(i: Intent) {
@@ -86,7 +95,11 @@ class GadgetbridgeMotion(
         lastData = now
         if (!receiving) { receiving = true; onStatus("Gadgetbridge: đang nhận gia tốc ~90 mẫu/giây ✓") }
         // Gói đến cuối 0,1 s: rải 10 mẫu đều về phía trước (~10 ms/mẫu)
-        for (k in 0 until n) onSample(now - (n - 1 - k) * 10L, ax[k], ay[k], az[k])
+        for (k in 0 until n) {
+            // Band chèn một mẫu toàn 0 làm ranh giới gói (thấy cả trong sensors.csv): bỏ qua
+            if (ax[k] == 0f && ay[k] == 0f && az[k] == 0f) continue
+            onSample(now - (n - 1 - k) * 10L, ax[k], ay[k], az[k])
+        }
         if (Log.isLoggable("BandMouseRaw", Log.VERBOSE)) Log.v("BandMouseRaw", "batch $n")
     }
 
