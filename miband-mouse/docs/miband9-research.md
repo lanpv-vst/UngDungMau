@@ -62,7 +62,7 @@ message RawSensorBatch { repeated AxisSensor accel = 5; repeated AxisSensor gyro
   5. Phải gửi lại STARTED mỗi ~24 giây, và đẩy số liệu bài tập (`8/49`) mỗi 1–5 giây. Nếu không, Band tự đóng bài tập hoặc tắt màn hình bài tập.
   6. Dừng: gửi PAUSED rồi FINISHED, cách nhau ≥ 500 ms.
 - ✅ **Đã xác nhận trên Band 9 (firmware 2.3.98) ngày 16/12/2026:** file `sensors.csv` xuất từ Notify (tích hợp Sleep as Android) có 5995 mẫu gia tốc trong 66,5 giây, tức **~90 mẫu/giây**, mỗi mẫu cách nhau ~10 ms. Đơn vị m/s² (khi để yên độ lớn ≈ 9,8). Cử động tay mạnh lên tới ~30 m/s². Cứ 9 mẫu lại có một dòng `0;0;0;0` (ranh giới gói). Định dạng mỗi dòng: `thời_gian_µs;x;y;z`. File không có cột con quay.
-- Gadgetbridge dùng luồng này cho **Sleep as Android** (theo dõi giấc ngủ bằng gia tốc), từ khoảng tháng 8–10/2026. Mặc định bật cho **mọi** Band protobuf, gồm cả Band 9 (`MiBand9Coordinator` không tắt). Nhưng chú thích trong code nói số thứ tự trường được đo trên **Band 10**. **Chưa có xác nhận Band 9 / firmware 2.3.98 gửi luồng này** 📄❓
+- Gadgetbridge dùng luồng này cho **Sleep as Android** (theo dõi giấc ngủ bằng gia tốc), từ khoảng tháng 8–10/2026. Mặc định bật cho **mọi** Band protobuf, gồm cả Band 9 (`MiBand9Coordinator` không tắt). Chú thích trong code nói số thứ tự trường được đo trên **Band 10**, nhưng kết quả `sensors.csv` ở trên cho thấy Band 9 cũng gửi.
 - Trong lúc chạy, Band hiện màn hình bài tập. Pin tốn hơn bình thường vì Bluetooth gửi liên tục.
 
 Đây là **con đường duy nhất tìm được** để lấy cả gia tốc lẫn **con quay** từ Band 9, kiểu WearMouse.
@@ -73,7 +73,23 @@ message RawSensorBatch { repeated AxisSensor accel = 5; repeated AxisSensor gyro
 - Ba hướng:
   1. **Thử nhanh, không cần code:** dùng Gadgetbridge (bản nightly) làm app đồng hành, rồi bật Sleep as Android (có bản dùng thử) và xem có đồ thị gia tốc không. Gadgetbridge cần **auth key** của Band lấy từ tài khoản Xiaomi (xem [gadgetbridge.org](https://gadgetbridge.org/)). Mất kết nối Notify trong lúc thử.
   2. **Dùng lâu dài:** sửa Gadgetbridge (giấy phép AGPL, sửa cho riêng mình được) để chuyển luồng gia tốc/con quay sang BandMouse. BandMouse lo nhận cử chỉ, rồi vuốt hoặc di chuột. Đổi lại phải dùng Gadgetbridge thay Notify.
-  3. **Hỏi Notify:** Notify có tích hợp Sleep as Android. Nếu Notify cũng dùng bài tập 810 cho Band 9 thì có thể nhờ nhà phát triển Notify mở dữ liệu này cho app khác. ❓
+  3. **Hỏi Notify:** Notify có tích hợp Sleep as Android. Nếu Notify cũng dùng bài tập 810 cho Band 9 thì có thể nhờ nhà phát triển Notify mở dữ liệu này cho app khác.
+
+### ❌ Lấy luồng từ Notify qua giao diện Sleep as Android: không dùng được (thử 16/12/2026)
+
+Notify 24.3.0 đăng ký nhận các lệnh broadcast của Sleep as Android (`com.urbandroid.sleep.watch.START_TRACKING`, `STOP_TRACKING`, `SET_BATCH_SIZE`, `CHECK_CONNECTED`…), không cần quyền. Thử bằng adb:
+
+```sh
+adb shell am broadcast -a com.urbandroid.sleep.watch.START_TRACKING
+adb shell am broadcast -a com.urbandroid.sleep.watch.SET_BATCH_SIZE --el SIZE 1
+```
+
+Kết quả (`dumpsys activity broadcasts history`):
+- Notify trả về `com.urbandroid.sleep.watch.DATA_UPDATE` **gửi đích danh** `pkg=com.urbandroid.sleep`. App khác như BandMouse **không nhận được**.
+- Đây là dữ liệu **tổng hợp** (giá trị lớn nhất theo lô vài giây), không phải 90 mẫu/giây. Quá chậm để nhận "hất cổ tay".
+- Sleep as Android đang cài trên máy sẽ tự gửi `STOP_TRACKING` khi thấy dữ liệu mà nó không bật theo dõi, nên dừng luồng ngay.
+
+Vậy app khác chỉ dùng được Notify để **bật/tắt** bài tập 810, không đọc được mẫu thô theo thời gian thực. File `sensors.csv` chỉ xuất ra **sau** khi đo xong. Chỉ còn hướng 2 (Gadgetbridge sửa lại) hoặc hướng 3 (nhờ nhà phát triển Notify thêm broadcast mẫu thô).
 
 ## 4. Những thứ chắc chắn không làm được trên Band 9
 
@@ -83,9 +99,13 @@ message RawSensorBatch { repeated AxisSensor accel = 5; repeated AxisSensor gyro
 
 ## 5. Việc nên làm tiếp (theo thứ tự)
 
-1. Xác nhận luồng 8/53 trên Band 9 của mình (hướng 3.1). Nếu có dữ liệu thì "hất cổ tay" và "chuột bay" làm lại được.
-2. Nếu có: làm bản BandMouse nhận luồng gia tốc/con quay (qua Gadgetbridge sửa lại), có chế độ "Chuột bay thật" dùng con quay.
-3. Nếu không: giữ BandMouse 2.0 (vuốt, đọc báo, touchpad) và chờ firmware mới. Mở lại SensorProbe sau mỗi lần cập nhật firmware.
+1. ~~Xác nhận luồng 8/53 trên Band 9~~ ✅ xong (16/12/2026, ~90 mẫu/giây).
+2. ~~Lấy luồng qua Notify~~ ❌ Notify chỉ chuyển dữ liệu tổng hợp, đích danh cho Sleep as Android (xem trên).
+3. Chọn một trong hai:
+   - **a. Gadgetbridge sửa lại** (tự làm được ngay): thêm vào `XiaomiSleepAsAndroidManager` một broadcast gửi mẫu gia tốc/con quay cho `com.lanpv.bandmouse`, và nhận lệnh bật/tắt bài tập 810 từ BandMouse. Cần auth key của Band và phải bỏ Notify.
+   - **b. Nhờ nhà phát triển Notify** thêm broadcast mẫu thô. Giữ được Notify nhưng phải chờ.
+4. Song song: BandMouse thêm bộ nhận cử chỉ từ mẫu gia tốc (hất cổ tay → vuốt), thử trước bằng file `sensors.csv` đã có.
+5. Nếu không làm được cả a lẫn b: giữ BandMouse 2.0 (vuốt, đọc báo, touchpad).
 
 ## Nguồn
 
