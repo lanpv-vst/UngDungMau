@@ -1,0 +1,214 @@
+diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/externalevents/BandMouseMotionReceiver.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/externalevents/BandMouseMotionReceiver.java
+new file mode 100644
+index 0000000..37d7b61
+--- /dev/null
++++ b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/externalevents/BandMouseMotionReceiver.java
+@@ -0,0 +1,66 @@
++/*  This file is part of Gadgetbridge (BandMouse fork).
++
++    Gadgetbridge is free software: you can redistribute it and/or modify
++    it under the terms of the GNU Affero General Public License as published
++    by the Free Software Foundation, either version 3 of the License, or
++    (at your option) any later version. */
++package nodomain.freeyourgadget.gadgetbridge.externalevents;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.os.Build;
++import android.os.Bundle;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import nodomain.freeyourgadget.gadgetbridge.GBApplication;
++
++/**
++ * BandMouse fork: lets the BandMouse app (com.lanpv.bandmouse) open and close the Xiaomi synthetic
++ * motion workout, whose raw accelerometer / gyroscope batches are then sent to BandMouse as
++ * {@link #ACTION_DATA}. Sleep as Android is not involved.
++ * <p>
++ * Only broadcasts sent by BandMouse itself are accepted (Android 14+ reports the sender).
++ */
++public class BandMouseMotionReceiver extends BroadcastReceiver {
++    private static final Logger LOG = LoggerFactory.getLogger(BandMouseMotionReceiver.class);
++
++    public static final String BANDMOUSE_PACKAGE = "com.lanpv.bandmouse";
++    public static final String ACTION_START = "com.lanpv.bandmouse.motion.START";
++    public static final String ACTION_STOP = "com.lanpv.bandmouse.motion.STOP";
++    /** Sent to BandMouse: long[] t (band µs), float[] ax, ay, az, gx, gy, gz (gyro may be empty). */
++    public static final String ACTION_DATA = "com.lanpv.bandmouse.motion.DATA";
++    /** Sent to BandMouse when the session state changes: boolean active. */
++    public static final String ACTION_STATE = "com.lanpv.bandmouse.motion.STATE";
++
++    public static boolean isBandMouseAction(final String action) {
++        return ACTION_START.equals(action) || ACTION_STOP.equals(action);
++    }
++
++    @Override
++    public void onReceive(final Context context, final Intent intent) {
++        final String action = intent.getAction();
++        if (!isBandMouseAction(action)) {
++            return;
++        }
++        if (Build.VERSION.SDK_INT >= 34) {
++            final String from = getSentFromPackage();
++            if (!BANDMOUSE_PACKAGE.equals(from)) {
++                LOG.warn("Ignoring {} from {}", action, from);
++                return;
++            }
++        }
++        LOG.info("BandMouse motion action {}", action);
++        GBApplication.deviceService().onSleepAsAndroidAction(action, new Bundle());
++    }
++
++    public IntentFilter getIntentFilter() {
++        final IntentFilter f = new IntentFilter();
++        f.addAction(ACTION_START);
++        f.addAction(ACTION_STOP);
++        return f;
++    }
++}
+diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceActionHandler.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceActionHandler.java
+index 4744a5a..073c3fe 100644
+--- a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceActionHandler.java
++++ b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceActionHandler.java
+@@ -363,7 +363,9 @@ public class DeviceActionHandler {
+                 deviceSupport.onSetGpsLocation(location);
+                 break;
+             case ACTION_SLEEP_AS_ANDROID:
+-                if (device.getDeviceCoordinator().supportsSleepAsAndroid(device) && GBApplication.getPrefs().getString(GBPrefs.SLEEP_AS_ANDROID_DEVICE, "").equals(device.getAddress())) {
++                final boolean bandMouseAction = nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver
++                        .isBandMouseAction(intentCopy.getStringExtra(EXTRA_SLEEP_AS_ANDROID_ACTION));
++                if (device.getDeviceCoordinator().supportsSleepAsAndroid(device) && (bandMouseAction || GBApplication.getPrefs().getString(GBPrefs.SLEEP_AS_ANDROID_DEVICE, "").equals(device.getAddress()))) {
+                     final String sleepAsAndroidAction = intentCopy.getStringExtra(EXTRA_SLEEP_AS_ANDROID_ACTION);
+                     deviceSupport.onSleepAsAndroidAction(sleepAsAndroidAction, intentCopy.getExtras());
+                 }
+diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java
+index e7159a4..9cca47e 100644
+--- a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java
++++ b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/DeviceReceiversManager.java
+@@ -169,6 +169,7 @@ class DeviceReceiversManager {
+     private HandlerThread mCoMapsHandlerThread = null;
+ 
+     private SleepAsAndroidReceiver mSleepAsAndroidReceiver = null;
++    private nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver mBandMouseReceiver = null;
+ 
+     private final String[] mMusicActions = {
+             "com.android.music.metachanged",
+@@ -467,6 +468,16 @@ class DeviceReceiversManager {
+     }
+ 
+     private void updateSleepAsAndroidReceiver() {
++        // BandMouse fork: motion stream for BandMouse, independent of the Sleep as Android prefs
++        final boolean bandMouseWanted = mCurrentFeatureSet != null;
++        if (bandMouseWanted && mBandMouseReceiver == null) {
++            mBandMouseReceiver = new nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver();
++            ContextCompat.registerReceiver(service, mBandMouseReceiver, mBandMouseReceiver.getIntentFilter(), ContextCompat.RECEIVER_EXPORTED);
++        } else if (!bandMouseWanted && mBandMouseReceiver != null) {
++            service.unregisterReceiver(mBandMouseReceiver);
++            mBandMouseReceiver = null;
++        }
++
+         final boolean wanted = shouldRegisterSleepAsAndroidReceiver(GBApplication.getPrefs(), mCurrentFeatureSet != null);
+ 
+         if (wanted && mSleepAsAndroidReceiver == null) {
+diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSupport.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSupport.java
+index 4121ea6..537d6f2 100644
+--- a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSupport.java
++++ b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiSupport.java
+@@ -516,6 +516,18 @@ public class XiaomiSupport extends AbstractBluetoothDeviceSupport {
+ 
+     @Override
+     public void onSleepAsAndroidAction(final String action, final Bundle extras) {
++        // BandMouse fork: open / close the motion workout for BandMouse, no Sleep as Android
++        if (nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.isBandMouseAction(action)) {
++            final GBDevice dev = getDeviceOrNull();
++            if (dev == null || !dev.getState().equalsOrHigherThan(GBDevice.State.INITIALIZED)) {
++                LOG.warn("Device not initialized, dropping BandMouse action {}", action);
++                return;
++            }
++            healthService.getSleepAsAndroidManager().setBandMouse(
++                    nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.ACTION_START.equals(action),
++                    getContext());
++            return;
++        }
+         if (sleepAsAndroidSender == null) {
+             LOG.warn("SaA sender not initialized, dropping {}", action);
+             return;
+diff --git a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/services/XiaomiSleepAsAndroidManager.java b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/services/XiaomiSleepAsAndroidManager.java
+index d8a14c8..02cb047 100644
+--- a/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/services/XiaomiSleepAsAndroidManager.java
++++ b/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/services/XiaomiSleepAsAndroidManager.java
+@@ -16,6 +16,8 @@
+     along with this program.  If not, see <https://www.gnu.org/licenses/>. */
+ package nodomain.freeyourgadget.gadgetbridge.service.devices.xiaomi.services;
+ 
++import android.content.Context;
++import android.content.Intent;
+ import android.os.Handler;
+ import android.os.SystemClock;
+ 
+@@ -103,6 +105,53 @@ public final class XiaomiSleepAsAndroidManager {
+ 
+     private SleepAsAndroidSender sender;
+ 
++    // BandMouse fork: the session was opened for BandMouse, whose app gets every raw batch.
++    private volatile boolean bandMouseActive = false;
++    private volatile Context bandMouseContext;
++
++    /** BandMouse fork: open (true) or close (false) the motion workout for BandMouse. */
++    public void setBandMouse(final boolean on, final Context context) {
++        bandMouseContext = context.getApplicationContext();
++        if (on) {
++            bandMouseActive = true;
++            if (!rawSensorActive) {
++                start(false);
++            }
++        } else if (bandMouseActive) {
++            bandMouseActive = false;
++            stop();
++        }
++        final Intent state = new Intent(nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.ACTION_STATE)
++                .setPackage(nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.BANDMOUSE_PACKAGE)
++                .putExtra("active", on);
++        bandMouseContext.sendBroadcast(state);
++    }
++
++    private void sendToBandMouse(final RawSensorBatch batch) {
++        final Context ctx = bandMouseContext;
++        if (!bandMouseActive || ctx == null) {
++            return;
++        }
++        final int n = batch.getAccelCount();
++        final long[] t = new long[n];
++        final float[] ax = new float[n], ay = new float[n], az = new float[n];
++        for (int i = 0; i < n; i++) {
++            final AxisSensor a = batch.getAccel(i);
++            t[i] = a.getTimestamp(); ax[i] = a.getX(); ay[i] = a.getY(); az[i] = a.getZ();
++        }
++        final int m = batch.getGyroCount();
++        final float[] gx = new float[m], gy = new float[m], gz = new float[m];
++        for (int i = 0; i < m; i++) {
++            final AxisSensor g = batch.getGyro(i);
++            gx[i] = g.getX(); gy[i] = g.getY(); gz[i] = g.getZ();
++        }
++        final Intent data = new Intent(nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.ACTION_DATA)
++                .setPackage(nodomain.freeyourgadget.gadgetbridge.externalevents.BandMouseMotionReceiver.BANDMOUSE_PACKAGE)
++                .putExtra("t", t).putExtra("ax", ax).putExtra("ay", ay).putExtra("az", az)
++                .putExtra("gx", gx).putExtra("gy", gy).putExtra("gz", gz);
++        ctx.sendBroadcast(data);
++    }
++
+     public XiaomiSleepAsAndroidManager(final XiaomiHealthService health) {
+         this.health = health;
+     }
+@@ -516,6 +565,7 @@ public final class XiaomiSleepAsAndroidManager {
+         restartAttempts = 0;
+         final int n = batch.getAccelCount();
+         LOG.debug("Got raw sensor batch: {} accel samples", n);
++        sendToBandMouse(batch);
+         // Batches carry ten samples and arrive ten times a second, so whether Sleep as Android
+         // wants them is decided once for the batch rather than once per sample.
+         if (sender != null && n > 0 && sender.acceptsAccelSamples()) {

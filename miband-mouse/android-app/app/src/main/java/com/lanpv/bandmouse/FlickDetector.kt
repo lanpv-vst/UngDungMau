@@ -16,6 +16,8 @@ import kotlin.math.sqrt
 class FlickDetector(
     var threshold: Float = 3.5f,
     var refractoryMs: Long = 600,
+    /** 0 = báo ngay mẫu đầu vượt ngưỡng (luồng thưa từ Notify). >0 = gom mẫu trong khoảng này để lấy đỉnh (luồng 90 Hz). */
+    private val peakWindowMs: Long = 0,
 ) {
     private var lastFlick = Long.MIN_VALUE / 2
 
@@ -23,20 +25,50 @@ class FlickDetector(
     private val grav = FloatArray(3)
     private var hasGrav = false
 
-    /** Phần chuyển động (a − trọng lực) của cú hất gần nhất, m/s². Để log và nhận hướng. */
+    /** Phần chuyển động (a − trọng lực) tại đỉnh cú hất gần nhất, m/s². Để log và nhận hướng. */
     val lastDyn = FloatArray(3)
+    /** Độ lệch |a| − 9,8 tại đỉnh cú hất gần nhất. */
+    var lastDev = 0f; private set
 
-    /** Trả true nếu mẫu này là một cú hất. [tMs] tăng dần. */
+    private var windowStart = -1L
+    private var peakDev = 0f
+    private val peakDyn = FloatArray(3)
+    private val gravAtStart = FloatArray(3)
+
+    /** Trả true khi xác định xong một cú hất. [tMs] tăng dần. */
     fun feed(tMs: Long, x: Float, y: Float, z: Float): Boolean {
         val dev = abs(sqrt(x * x + y * y + z * z) - G)
+
+        if (windowStart >= 0) {
+            // đang gom mẫu của một cú hất: giữ mẫu lệch nhiều nhất
+            if (dev > peakDev) {
+                peakDev = dev
+                peakDyn[0] = x - gravAtStart[0]; peakDyn[1] = y - gravAtStart[1]; peakDyn[2] = z - gravAtStart[2]
+            }
+            if (tMs - windowStart < peakWindowMs) return false
+            windowStart = -1
+            peakDyn.copyInto(lastDyn); lastDev = peakDev
+            return true
+        }
+
         if (dev < CALM) {
             if (!hasGrav) { grav[0] = x; grav[1] = y; grav[2] = z; hasGrav = true }
-            else { grav[0] += 0.3f * (x - grav[0]); grav[1] += 0.3f * (y - grav[1]); grav[2] += 0.3f * (z - grav[2]) }
+            else {
+                val a = if (peakWindowMs > 0) 0.05f else 0.3f   // 90 Hz: lọc chậm hơn
+                grav[0] += a * (x - grav[0]); grav[1] += a * (y - grav[1]); grav[2] += a * (z - grav[2])
+            }
         }
         if (dev <= threshold || tMs - lastFlick < refractoryMs) return false
         lastFlick = tMs
-        lastDyn[0] = x - grav[0]; lastDyn[1] = y - grav[1]; lastDyn[2] = z - grav[2]
-        return true
+        if (peakWindowMs <= 0) {
+            lastDyn[0] = x - grav[0]; lastDyn[1] = y - grav[1]; lastDyn[2] = z - grav[2]; lastDev = dev
+            return true
+        }
+        windowStart = tMs
+        grav.copyInto(gravAtStart)
+        peakDev = dev
+        peakDyn[0] = x - grav[0]; peakDyn[1] = y - grav[1]; peakDyn[2] = z - grav[2]
+        return false
     }
 
     /** Trọng lực hiện tại (để log). */
@@ -48,5 +80,8 @@ class FlickDetector(
 
         /** Độ nhạy 1..5 → ngưỡng m/s². 4 = mặc định 3,5. */
         fun thresholdFor(level: Int): Float = floatArrayOf(6f, 5f, 4.2f, 3.5f, 2.8f)[level.coerceIn(1, 5) - 1]
+
+        /** Như trên cho luồng 90 Hz từ Gadgetbridge: thấy được đỉnh thật nên ngưỡng cao hơn. */
+        fun thresholdFor90Hz(level: Int): Float = floatArrayOf(10f, 8f, 6.5f, 5.5f, 4.5f)[level.coerceIn(1, 5) - 1]
     }
 }

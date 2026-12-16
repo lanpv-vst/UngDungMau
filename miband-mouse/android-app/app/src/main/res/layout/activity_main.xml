@@ -31,9 +31,9 @@
         android:text="Giữ ưu tiên (phát âm thanh câm)" />
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
-        android:textSize="16sp" android:textStyle="bold" android:text="③ Hất cổ tay (qua Notify)" />
+        android:textSize="16sp" android:textStyle="bold" android:text="③ Hất cổ tay (Gadgetbridge hoặc Notify)" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp"
-        android:text="Mở Notify → Sleep as Android → Kiểm tra cảm biến, cho nó vào cửa sổ nổi hoặc chia đôi màn hình, rồi mở TikTok. Hất cổ tay = vuốt tiếp (chế độ Đọc báo: cuộn nửa trang)." />
+        android:text="Dùng Gadgetbridge bản BandMouse: chỉ cần bật công tắc, không cần mở gì thêm (Band hiện màn hình bài tập). Dùng Notify: mở Notify → Sleep as Android → Kiểm tra cảm biến ở cửa sổ nổi hoặc chia đôi màn hình. Hất cổ tay = vuốt tiếp (Đọc báo: cuộn nửa trang)." />
     <Switch android:id="@+id/swFlick" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Bật hất cổ tay" />
     <TextView android:id="@+id/tvFlickLevel" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -42,6 +42,8 @@
         android:max="4" android:progress="3" />
     <Switch android:id="@+id/swFlickLog" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Ghi từng cú hất vào Nhật ký (để chỉnh)" />
+    <Button android:id="@+id/btnAuthKey" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Lấy mã Band từ file log Mi Fitness (cho Gadgetbridge)" />
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
         android:textSize="16sp" android:textStyle="bold" android:text="② App BandMouse trên Band (.rpk) / Máy tính" />

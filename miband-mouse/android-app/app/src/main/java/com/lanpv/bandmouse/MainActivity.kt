@@ -17,6 +17,8 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -39,6 +41,55 @@ class MainActivity : AppCompatActivity() {
             Manifest.permission.BLUETOOTH_SCAN
         ) + (if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray())
         else emptyArray()
+
+    /** Chọn file log Mi Fitness (.zip hoặc .log) → tìm mã Band → chép vào bộ nhớ tạm. */
+    private val pickLog = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) findAuthKey(uri)
+    }
+
+    private fun findAuthKey(uri: Uri) {
+        toast("Đang tìm mã trong file…")
+        Thread {
+            val res = try {
+                val type = contentResolver.getType(uri) ?: ""
+                val isZip = type.contains("zip") || (uri.lastPathSegment ?: "").endsWith(".zip", true)
+                contentResolver.openInputStream(uri)?.let { AuthKeyFinder.scan(it, isZip) } ?: emptyList()
+            } catch (e: Exception) {
+                runOnUiThread { toast("Không đọc được file: ${e.message}") }
+                return@Thread
+            }
+            runOnUiThread { showAuthKeys(res) }
+        }.start()
+    }
+
+    private fun showAuthKeys(found: List<AuthKeyFinder.Found>) {
+        if (found.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Không thấy mã")
+                .setMessage("File này không có dòng \"encryptKey\". Mở Mi Fitness (đã ghép Band) → Hồ sơ → Giới thiệu → bấm nhiều lần vào logo để xuất log, rồi chọn lại file zip đó.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val labels = found.map { f ->
+            "${f.name ?: f.model ?: "Thiết bị"} · ${AuthKeyFinder.mask(f.key)}"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Chọn Band để chép mã")
+            .setItems(labels) { _, i -> copyKey(found[i]) }
+            .setNegativeButton("Huỷ", null).show()
+    }
+
+    private fun copyKey(f: AuthKeyFinder.Found) {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val clip = android.content.ClipData.newPlainText("Auth key", "0x" + f.key)
+        if (Build.VERSION.SDK_INT >= 33) {
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        cm.setPrimaryClip(clip)
+        AlertDialog.Builder(this).setTitle("Đã chép mã ${AuthKeyFinder.mask(f.key)}")
+            .setMessage("Mở Gadgetbridge → nút + → giữ lâu tên Band → Auth key → dán. Đừng gửi mã này cho người khác.")
+            .setPositiveButton("OK", null).show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +117,9 @@ class MainActivity : AppCompatActivity() {
         tvLog = findViewById(R.id.tvLog)
         lvHosts = findViewById(R.id.lvHosts)
 
+        findViewById<Button>(R.id.btnAuthKey).setOnClickListener {
+            pickLog.launch(arrayOf("application/zip", "application/x-zip-compressed", "text/plain", "application/octet-stream"))
+        }
         findViewById<Button>(R.id.btnStart).setOnClickListener { startBridge() }
         findViewById<Button>(R.id.btnStop).setOnClickListener {
             stopService(Intent(this, BridgeService::class.java))

@@ -69,37 +69,40 @@ class PhoneController : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 
-    /* ======================= hất cổ tay (gia tốc từ Notify) ======================= */
+    /* ======================= hất cổ tay (gia tốc từ Gadgetbridge hoặc Notify) ======================= */
 
     private var flickReader: NotifySensorReader? = null
+    private var gbMotion: GadgetbridgeMotion? = null
     private val flick = FlickDetector()
+    private val flick90 = FlickDetector(peakWindowMs = 120, refractoryMs = 450)
+    private var lastGbSample = 0L
     private var statN = 0; private var statMax = 0f; private var statT = 0L
 
     /** Bật/tắt theo cài đặt "flick_on". Gọi lại khi người dùng đổi công tắc. */
     fun applyFlick() = main.post {
         val c = getSharedPreferences("cfg", MODE_PRIVATE)
         val on = c.getBoolean("flick_on", false)
-        flick.threshold = FlickDetector.thresholdFor(c.getInt("flick_level", 4))
+        val level = c.getInt("flick_level", 4)
+        flick.threshold = FlickDetector.thresholdFor(level)
+        flick90.threshold = FlickDetector.thresholdFor90Hz(level)
         if (!on) {
             flickReader?.stop(); flickReader = null
+            gbMotion?.stop(); gbMotion = null
             return@post
         }
+        if (gbMotion == null) {
+            gbMotion = GadgetbridgeMotion(this, { t, x, y, z ->
+                lastGbSample = t
+                stat(t, x, y, z, "GB")
+                if (flick90.feed(t, x, y, z)) reportFlick(flick90, "GB")
+            }, { msg -> BridgeService.addLog(msg) })
+        }
+        gbMotion?.start()
         if (flickReader == null) {
             flickReader = NotifySensorReader(this, { t, x, y, z ->
-                val dev = kotlin.math.abs(kotlin.math.sqrt(x * x + y * y + z * z) - FlickDetector.G)
-                statN++; if (dev > statMax) statMax = dev
-                if (t - statT >= 3000) {
-                    android.util.Log.d("BandMouse", "flick stat: ${statN} mẫu/${t - statT}ms, lệch max %.1f".format(statMax))
-                    statN = 0; statMax = 0f; statT = t
-                }
-                if (flick.feed(t, x, y, z)) {
-                    val d = flick.lastDyn; val g = flick.gravity()
-                    val msg = "Hất: lệch %.1f · chuyển động (%.1f, %.1f, %.1f) · trọng lực (%.1f, %.1f, %.1f)"
-                        .format(dev, d[0], d[1], d[2], g[0], g[1], g[2])
-                    android.util.Log.d("BandMouse", msg)
-                    if (getSharedPreferences("cfg", MODE_PRIVATE).getBoolean("flick_log", false)) BridgeService.addLog(msg)
-                    onFlick()
-                }
+                if (t - lastGbSample < 2000) return@NotifySensorReader   // đã có luồng 90 Hz thì bỏ qua Notify
+                stat(t, x, y, z, "Notify")
+                if (flick.feed(t, x, y, z)) reportFlick(flick, "Notify")
             }, { found ->
                 BridgeService.addLog(
                     if (found) "Hất cổ tay: đang nhận gia tốc từ Notify ✓"
@@ -108,6 +111,24 @@ class PhoneController : AccessibilityService() {
             })
         }
         flickReader?.start()
+    }
+
+    private fun stat(t: Long, x: Float, y: Float, z: Float, src: String) {
+        val dev = kotlin.math.abs(kotlin.math.sqrt(x * x + y * y + z * z) - FlickDetector.G)
+        statN++; if (dev > statMax) statMax = dev
+        if (t - statT >= 3000) {
+            android.util.Log.d("BandMouse", "flick stat $src: ${statN} mẫu/${t - statT}ms, lệch max %.1f".format(statMax))
+            statN = 0; statMax = 0f; statT = t
+        }
+    }
+
+    private fun reportFlick(det: FlickDetector, src: String) {
+        val d = det.lastDyn; val g = det.gravity()
+        val msg = "Hất ($src): lệch %.1f · chuyển động (%.1f, %.1f, %.1f) · trọng lực (%.1f, %.1f, %.1f)"
+            .format(det.lastDev, d[0], d[1], d[2], g[0], g[1], g[2])
+        android.util.Log.d("BandMouse", msg)
+        if (getSharedPreferences("cfg", MODE_PRIVATE).getBoolean("flick_log", false)) BridgeService.addLog(msg)
+        onFlick()
     }
 
     private fun onFlick() {
