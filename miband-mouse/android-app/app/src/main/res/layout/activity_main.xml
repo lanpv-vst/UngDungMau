@@ -31,6 +31,13 @@
         android:text="Giữ ưu tiên (phát âm thanh câm)" />
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:textSize="16sp" android:textStyle="bold" android:text="③ Hất cổ tay (qua Notify)" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp"
+        android:text="Mở Notify → Sleep as Android → Kiểm tra cảm biến, cho nó vào cửa sổ nổi hoặc chia đôi màn hình, rồi mở TikTok. Hất cổ tay = vuốt tiếp (chế độ Đọc báo: cuộn nửa trang)." />
+    <Switch android:id="@+id/swFlick" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Bật hất cổ tay" />
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
         android:textSize="16sp" android:textStyle="bold" android:text="② App BandMouse trên Band (.rpk) / Máy tính" />
 
     <RadioGroup android:id="@+id/rgTarget" android:layout_width="match_parent" android:layout_height="wrap_content"

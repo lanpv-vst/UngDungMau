@@ -107,6 +107,13 @@ class MainActivity : AppCompatActivity() {
         bindSwitch(R.id.swMedia, "media_on", true)
         bindSwitch(R.id.swMediaVol, "media_vol", false)
         bindSwitch(R.id.swMediaKeep, "media_keep", true)
+        findViewById<CompoundButton>(R.id.swFlick).apply {
+            isChecked = c.getBoolean("flick_on", false)
+            setOnCheckedChangeListener { _, on ->
+                c.edit().putBoolean("flick_on", on).apply()
+                PhoneController.instance?.applyFlick()
+            }
+        }
         val rg = findViewById<RadioGroup>(R.id.rgProfile)
         rg.check(if (c.getString("media_profile", "video") == "read") R.id.rbRead else R.id.rbVideo)
         rg.setOnCheckedChangeListener { _, id ->

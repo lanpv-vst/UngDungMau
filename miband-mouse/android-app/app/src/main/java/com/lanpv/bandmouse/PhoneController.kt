@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -19,6 +20,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
 /**
  * Điều khiển CHÍNH điện thoại bằng Band, thông qua dịch vụ Trợ năng:
@@ -54,16 +56,73 @@ class PhoneController : AccessibilityService() {
         instance = this
         cx = w / 2; cy = h / 2
         BridgeService.addLog("Trợ năng đã bật – điều khiển điện thoại sẵn sàng")
+        applyFlick()
     }
 
     override fun onDestroy() {
         instance = null
+        flickReader?.stop()
         main.post { hideCursor() }
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
+
+    /* ======================= hất cổ tay (gia tốc từ Notify) ======================= */
+
+    private var flickReader: NotifySensorReader? = null
+    private val flick = FlickDetector()
+
+    /** Bật/tắt theo cài đặt "flick_on". Gọi lại khi người dùng đổi công tắc. */
+    fun applyFlick() = main.post {
+        val c = getSharedPreferences("cfg", MODE_PRIVATE)
+        val on = c.getBoolean("flick_on", false)
+        flick.threshold = c.getFloat("flick_th", 4.5f)
+        if (!on) {
+            flickReader?.stop(); flickReader = null
+            return@post
+        }
+        if (flickReader == null) {
+            flickReader = NotifySensorReader(this, { t, x, y, z ->
+                if (flick.feed(t, x, y, z)) onFlick()
+            }, { found ->
+                BridgeService.addLog(
+                    if (found) "Hất cổ tay: đang nhận gia tốc từ Notify ✓"
+                    else "Hất cổ tay: chưa thấy màn hình Kiểm tra cảm biến của Notify"
+                )
+            })
+        }
+        flickReader?.start()
+    }
+
+    private fun onFlick() {
+        val read = getSharedPreferences("cfg", MODE_PRIVATE).getString("media_profile", "video") == "read"
+        // Notify đang chiếm một phần màn hình: vuốt trong cửa sổ app kia (TikTok…), không vuốt giữa màn hình.
+        val r = targetWindowBounds()
+        val len = r.height() * 0.5f
+        val p = Path().apply {
+            moveTo(r.exactCenterX(), r.exactCenterY() + len / 2)
+            lineTo(r.exactCenterX(), r.exactCenterY() - len / 2)
+        }
+        dispatch(p, if (read) 450 else 180)
+    }
+
+    /** Khung của cửa sổ app lớn nhất không phải Notify / BandMouse / hệ thống. */
+    private fun targetWindowBounds(): Rect {
+        var best: Rect? = null
+        for (win in windows) {
+            if (win.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val pkg = win.root?.packageName?.toString() ?: continue
+            if (pkg == NotifySensorReader.PKG || pkg == packageName) continue
+            val b = Rect().also { win.getBoundsInScreen(it) }
+            if (best == null || (win.isActive && !b.isEmpty) || b.width() * b.height() > best.width() * best.height()) {
+                best = b
+                if (win.isActive) break
+            }
+        }
+        return best?.takeIf { !it.isEmpty } ?: Rect(0, 0, w.toInt(), h.toInt())
+    }
 
     /* ======================= cử chỉ cơ bản ======================= */
 
