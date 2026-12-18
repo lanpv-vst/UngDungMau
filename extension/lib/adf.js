@@ -95,7 +95,9 @@
       init.body = opts.body;
       init.headers = Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, init.headers);
     }
-    const r = await fetch(url, init);
+    let r;
+    try { r = await fetch(url, init); }
+    catch (e) { throw new Error('Không kết nối được ' + method + ' ' + String(url).replace(/(_adf\.ctrl-state=)[\w-]+/, '$1…').slice(0, 140) + ' (từ trang ' + (typeof location !== 'undefined' ? location.origin : '?') + ') — ' + e.message); }
     return { url: r.url, status: r.status, ecid: (r.headers && r.headers.get('Adf-Context-Id')) || '', text: await r.text() };
   }
 

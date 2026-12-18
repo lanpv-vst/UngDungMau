@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hỗ trợ DVC",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Theo dõi hồ sơ chờ tiếp nhận, cảnh báo quá hạn, đọc & kiểm tra chứng từ iDVC (GRDT/UNC), đẩy Google Sheet.",
   "permissions": [
     "storage",
