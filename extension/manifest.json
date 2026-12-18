@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Hỗ trợ DVC",
+  "version": "0.1.0",
+  "description": "Theo dõi hồ sơ chờ tiếp nhận trên Dịch vụ công Kho bạc, cảnh báo quá hạn, đẩy danh sách lên Google Sheet.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://dvc.vst.gov.vn/*",
+    "https://tracuudvc.vst.gov.vn/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://dvc.vst.gov.vn/*", "https://tracuudvc.vst.gov.vn/*"],
+      "js": ["lib/adf.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Hỗ trợ DVC" },
+  "options_page": "options.html"
+}

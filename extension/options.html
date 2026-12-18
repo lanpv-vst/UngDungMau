@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Cài đặt - Hỗ trợ DVC</title>
+<style>
+body{font:14px Segoe UI,Arial,sans-serif;max-width:640px;margin:20px auto;padding:0 12px}
+label{display:block;margin:10px 0 3px;font-weight:600}input[type=text],input[type=number],input[type=password]{width:100%;padding:7px;box-sizing:border-box}
+.row{display:flex;gap:12px}.row>div{flex:1}small{color:#666}h2{color:#3c5999;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:24px}
+button{margin-top:16px;padding:8px 16px;background:#3c5999;color:#fff;border:0;border-radius:4px;cursor:pointer}#st{margin-left:10px;color:#2e7d32}
+</style></head><body>
+<h1>Cài đặt Hỗ trợ DVC</h1>
+<h2>Kiểm tra định kỳ</h2>
+<div class="row">
+ <div><label>Chu kỳ kiểm tra (phút)</label><input type="number" id="intervalMin" min="1"></div>
+ <div><label>Thông báo hiện (phút)</label><input type="number" id="popupMinutes" min="1"></div>
+</div>
+<div class="row">
+ <div><label>Cảnh báo sau (giờ làm việc)</label><input type="number" id="canhBaoTiepNhanH" min="1"></div>
+ <div><label>Hồ sơ gấp sau (giờ làm việc)</label><input type="number" id="autoTiepNhanH" min="1"></div>
+</div>
+<label><input type="checkbox" id="autoAccept"> Tự động bấm TIẾP NHẬN các hồ sơ gấp (mặc định TẮT)</label>
+<small>Khi bật, tiện ích tự bấm "Tiếp nhận" cho hồ sơ chờ quá số giờ "gấp". Chỉ bật khi chắc chắn.</small>
+<h2>Google Sheet</h2>
+<label><input type="checkbox" id="pushToSheet"> Sau mỗi lần kiểm tra, ghi danh sách lên Google Sheet</label>
+<label>Địa chỉ web app (kết thúc bằng /exec)</label><input type="text" id="sheetUrl">
+<label>Mã bí mật (token)</label><input type="password" id="sheetToken">
+<h2>Giấy phép</h2>
+<label>Địa chỉ máy chủ cấp phép (để trống = không kiểm tra)</label><input type="text" id="licenseUrl">
+<small>Mã máy của bạn: <b id="mid"></b> (gửi mã này cho tác giả để được kích hoạt)</small><br>
+<button id="save">Lưu cài đặt</button><span id="st"></span>
+<script src="options.js"></script></body></html>

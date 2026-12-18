@@ -1,0 +1,11 @@
+#dvc-ho-tro-toast{position:fixed;right:20px;bottom:60px;width:400px;max-height:290px;z-index:2147483647;
+  background:#2d2d2d;border:1px solid #555;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.4);
+  font:12px/1.5 Consolas,Menlo,monospace;color:#fff;opacity:0;transition:opacity .4s}
+#dvc-ho-tro-toast.show{opacity:1}
+#dvc-ho-tro-toast .t{background:#3c5999;padding:6px 10px;font:bold 12px Tahoma,Arial,sans-serif;display:flex;justify-content:space-between}
+#dvc-ho-tro-toast .x{cursor:pointer;padding-left:10px}
+#dvc-ho-tro-toast .b{padding:8px 10px;max-height:240px;overflow:auto;white-space:pre-wrap}
+#dvc-ho-tro-toast .warn{color:#ff4d4d;font-weight:bold}
+#dvc-ho-tro-toast .ok{color:#00e600;font-weight:bold}
+#dvc-ho-tro-toast .info{color:#4da6ff;font-weight:bold}
+#dvc-ho-tro-toast .proc{color:#ffff00}

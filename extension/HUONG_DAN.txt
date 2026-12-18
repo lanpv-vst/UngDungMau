@@ -1,0 +1,41 @@
+HƯỚNG DẪN CÀI TIỆN ÍCH "HỖ TRỢ DVC" (Chrome / Edge)  -  Giai đoạn 1
+
+A. CÀI ĐẶT (chỉ làm một lần, khoảng 2 phút)
+ 1. Giải nén file zip vào một thư mục CỐ ĐỊNH, ví dụ  C:\HoTroDVC  (đừng xoá/di chuyển thư mục này về sau).
+ 2. Mở Chrome, gõ vào thanh địa chỉ:   chrome://extensions   rồi Enter.
+    (Nếu dùng Edge thì gõ   edge://extensions )
+ 3. Bật công tắc "Chế độ dành cho nhà phát triển" (Developer mode) ở góc trên bên phải.
+ 4. Bấm "Tải tiện ích đã giải nén" (Load unpacked) rồi chọn thư mục  C:\HoTroDVC  (thư mục có file manifest.json).
+ 5. Bấm biểu tượng mảnh ghép (Extensions) trên thanh công cụ, ghim "Hỗ trợ DVC" cho dễ bấm.
+
+B. DÙNG HÀNG NGÀY
+ 1. Đăng nhập DVC bằng trình duyệt như bình thường và GIỮ THẺ DVC MỞ (tiện ích dùng chính phiên đăng nhập của bạn;
+    không cần nhập lại mật khẩu, không lưu mật khẩu).
+ 2. Tiện ích tự kiểm tra sau khi mở trang DVC và lặp lại theo chu kỳ (mặc định 15 phút). Một khung thông báo hiện ở góc
+    dưới bên phải: tổng số hồ sơ, số hồ sơ theo trạng thái, hồ sơ sắp hết hạn tiếp nhận / xử lý.
+ 3. Muốn xem ngay: bấm biểu tượng tiện ích -> "Kiểm tra ngay".
+
+C. CÀI ĐẶT (bấm biểu tượng -> Cài đặt)
+ - Chu kỳ kiểm tra, số phút hiện thông báo, mốc cảnh báo (mặc định 20 giờ làm việc), mốc "gấp" (mặc định 22 giờ).
+ - "Tự động bấm TIẾP NHẬN": mặc định TẮT. Chỉ bật khi chắc chắn.
+ - Google Sheet: dán địa chỉ web app (kết thúc /exec) và mã bí mật, tick "ghi danh sách lên Google Sheet".
+ - Giấy phép: xem mục D.
+
+D. GIẤY PHÉP (dành cho tác giả)
+ Bản exe kiểm tra serial BIOS, nhưng tiện ích không đọc được phần cứng nên dùng "Mã máy" riêng của từng trình duyệt
+ (hiện ở cuối cửa sổ tiện ích và trong Cài đặt). Cách cấp phép:
+   1. Làm theo hướng dẫn đầu file  license/LicenseServer.gs  (tạo Google Sheet "GiayPhep" + triển khai web app).
+   2. Dán địa chỉ /exec của máy chủ cấp phép vào Cài đặt. Để trống = tắt kiểm tra giấy phép.
+   3. Người dùng gửi "Mã máy" cho tác giả, tác giả thêm vào tab GiayPhep là kích hoạt.
+
+E. CẬP NHẬT / GỠ
+ - Cập nhật: giải nén bản mới đè vào thư mục cũ, vào chrome://extensions bấm nút tải lại (mũi tên vòng) ở "Hỗ trợ DVC".
+ - Gỡ: chrome://extensions -> Xoá.
+
+F. LỖI THƯỜNG GẶP
+ - "Chưa đăng nhập DVC": đăng nhập lại DVC rồi bấm "Kiểm tra ngay".
+ - "Chưa kết nối được với trang": bấm F5 tải lại trang DVC.
+ - Báo lỗi lạ: chụp màn hình khung thông báo gửi cho người hỗ trợ.
+
+CÒN LẠI SẼ LÀM Ở CÁC GIAI ĐOẠN SAU: chế độ iDVC (lọc theo ngày KBNN hoàn thành, đọc giấy rút dự toán, ủy nhiệm chi, kiểm tra
+trùng/hợp đồng/MLNS), in chứng từ, đọc Excel, mở báo cáo TABMIS.
