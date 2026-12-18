@@ -1,24 +1,44 @@
 {
   "manifest_version": 3,
   "name": "Hỗ trợ DVC",
-  "version": "0.1.0",
-  "description": "Theo dõi hồ sơ chờ tiếp nhận trên Dịch vụ công Kho bạc, cảnh báo quá hạn, đẩy danh sách lên Google Sheet.",
-  "permissions": ["storage"],
+  "version": "0.2.0",
+  "description": "Theo dõi hồ sơ chờ tiếp nhận, cảnh báo quá hạn, đọc & kiểm tra chứng từ iDVC (GRDT/UNC), đẩy Google Sheet.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
   "host_permissions": [
     "https://dvc.vst.gov.vn/*",
     "https://tracuudvc.vst.gov.vn/*",
     "https://script.google.com/*",
     "https://script.googleusercontent.com/*"
   ],
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://dvc.vst.gov.vn/*", "https://tracuudvc.vst.gov.vn/*"],
-      "js": ["lib/adf.js", "content.js"],
-      "css": ["content.css"],
+      "matches": [
+        "https://dvc.vst.gov.vn/*",
+        "https://tracuudvc.vst.gov.vn/*"
+      ],
+      "js": [
+        "lib/adf.js",
+        "lib/parser.js",
+        "lib/kiemtra.js",
+        "lib/idvc.js",
+        "content.js",
+        "idvc_ui.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "action": { "default_popup": "popup.html", "default_title": "Hỗ trợ DVC" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Hỗ trợ DVC"
+  },
   "options_page": "options.html"
 }

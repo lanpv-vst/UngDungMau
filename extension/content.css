@@ -9,3 +9,21 @@
 #dvc-ho-tro-toast .ok{color:#00e600;font-weight:bold}
 #dvc-ho-tro-toast .info{color:#4da6ff;font-weight:bold}
 #dvc-ho-tro-toast .proc{color:#ffff00}
+
+/* ---- iDVC (giai đoạn 2) ---- */
+#dvc-idvc-fab{position:fixed;left:14px;bottom:14px;z-index:2147483646;background:#3c5999;color:#fff;font:bold 12px Tahoma,Arial,sans-serif;padding:8px 12px;border-radius:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#dvc-idvc-panel{position:fixed;left:10px;top:10px;right:10px;bottom:10px;z-index:2147483647;background:#fff;color:#222;border:1px solid #3c5999;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.5);font:13px Segoe UI,Arial,sans-serif;display:flex;flex-direction:column}
+#dvc-idvc-panel .h{background:#3c5999;color:#fff;padding:8px 12px;display:flex;justify-content:space-between}
+#dvc-idvc-panel .x{cursor:pointer;padding:0 6px}
+#dvc-idvc-panel .c{padding:10px 12px;overflow:auto;flex:1}
+#dvc-idvc-panel .r{margin:6px 0}
+#dvc-idvc-panel button{padding:6px 10px;margin-right:4px;border:0;border-radius:4px;background:#3c5999;color:#fff;cursor:pointer}
+#dvc-idvc-panel button.g{background:#e6e6e6;color:#222}
+#dvc-idvc-panel button:disabled{opacity:.5}
+#dvc-idvc-panel pre{background:#1e1e1e;color:#ddd;height:150px;overflow:auto;padding:8px;font:12px Consolas,monospace;white-space:pre-wrap}
+#dvc-idvc-panel table{border-collapse:collapse;width:100%;margin-top:6px}
+#dvc-idvc-panel th,#dvc-idvc-panel td{border:1px solid #ccc;padding:4px 6px;vertical-align:top;text-align:left}
+#dvc-idvc-panel th{background:#eef1f7}
+#dvc-idvc-panel td.n{text-align:right;white-space:nowrap}
+#dvc-idvc-panel .e{color:#c62828}#dvc-idvc-panel .w{color:#b26a00}#dvc-idvc-panel .o{color:#2e7d32}
+#dvc-idvc-panel .sum{margin:8px 0}

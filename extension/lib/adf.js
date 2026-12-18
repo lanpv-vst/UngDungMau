@@ -96,7 +96,7 @@
       init.headers = Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, init.headers);
     }
     const r = await fetch(url, init);
-    return { url: r.url, status: r.status, text: await r.text() };
+    return { url: r.url, status: r.status, ecid: (r.headers && r.headers.get('Adf-Context-Id')) || '', text: await r.text() };
   }
 
   async function followAll(resp) {
@@ -313,7 +313,7 @@
 
   const api = {
     NotLoggedIn, toHtml, unescapeHtml, ctrlStateIn, viewStateIn, loopbackUrl, nextRedirect,
-    parseTable, formControls, workHours, parseVnDateTime, analyze, listIntake, acceptProfile,
+    parseTable, formControls, http, followAll, form, newCtrlState, looksLoggedOut, workHours, parseVnDateTime, analyze, listIntake, acceptProfile,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DvcAdf = api;

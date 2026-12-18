@@ -19,6 +19,14 @@ async function init() {
   $('lic').textContent = 'Mã máy: ' + lic.machineId + ' — ' + (lic.licensed ? 'đã cấp phép' + (lic.note ? ' (' + lic.note + ')' : '') : 'CHƯA cấp phép');
 }
 
+$('idvc').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || !/dvc\.vst\.gov\.vn|tracuudvc\.vst\.gov\.vn/.test(tab.url || '')) { $('msg').textContent = 'Hãy mở trang DVC (đã đăng nhập) ở thẻ hiện tại rồi bấm lại.'; return; }
+  chrome.tabs.sendMessage(tab.id, { type: 'OPEN_IDVC' }, () => {
+    if (chrome.runtime.lastError) { $('msg').textContent = 'Chưa kết nối được với trang. Tải lại trang DVC (F5) rồi thử lại.'; return; }
+    window.close();
+  });
+};
 $('opt').onclick = () => chrome.runtime.openOptionsPage();
 $('check').onclick = async () => {
   $('msg').textContent = 'Đang kiểm tra...';

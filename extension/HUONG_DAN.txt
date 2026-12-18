@@ -37,5 +37,14 @@ F. LỖI THƯỜNG GẶP
  - "Chưa kết nối được với trang": bấm F5 tải lại trang DVC.
  - Báo lỗi lạ: chụp màn hình khung thông báo gửi cho người hỗ trợ.
 
-CÒN LẠI SẼ LÀM Ở CÁC GIAI ĐOẠN SAU: chế độ iDVC (lọc theo ngày KBNN hoàn thành, đọc giấy rút dự toán, ủy nhiệm chi, kiểm tra
-trùng/hợp đồng/MLNS), in chứng từ, đọc Excel, mở báo cáo TABMIS.
+G. CHẾ ĐỘ iDVC (bản 0.2.0)
+ 1. Đăng nhập DVC bình thường, mở trang DVC bất kỳ.
+ 2. Bấm nút xanh "iDVC" ở góc TRÁI DƯỚI trang (hoặc bấm biểu tượng tiện ích -> "Mở iDVC").
+ 3. Chọn "Ngày KBNN hoàn thành" từ ngày ... đến ngày ... rồi bấm "Chạy". Tiện ích tự tìm hồ sơ, mở từng hồ sơ,
+    bấm In từng chứng từ "Đã thanh toán", đọc Giấy rút dự toán / Ủy nhiệm chi và ghi nhớ trong trình duyệt.
+ 4. Bảng bên dưới báo từng chứng từ: Đạt / lỗi, TRÙNG hóa đơn, trùng nội dung + số tiền, VƯỢT hoặc gần hết giá trị hợp đồng.
+ 5. "Xuất Excel (CSV)" để lưu kết quả; "Đọc lại cả hồ sơ đã lưu" nếu muốn đọc lại từ đầu; "Xóa dữ liệu" để dọn.
+ Lưu ý: cứ để yên trang, không bấm gì trên DVC trong lúc đang chạy. Bấm "Dừng" nếu muốn ngưng.
+ Nếu báo lỗi: chụp màn hình khung nhật ký (ô đen) gửi người hỗ trợ.
+
+CÒN LẠI SẼ LÀM Ở CÁC GIAI ĐOẠN SAU: in/duyệt hàng loạt, đọc Excel, mở báo cáo TABMIS, kiểm tra danh mục MLNS/mã chương.
